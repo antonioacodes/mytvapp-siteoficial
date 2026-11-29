@@ -4,6 +4,7 @@ import './styles.css'
 import './brand.css'
 import './channel-wall.css'
 import './catalog.css'
+import './watch-access.css'
 
 function FeatureIcon({ type }) {
   if (type === 'live') return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M8 21h8M12 17v4" /></svg>
@@ -35,7 +36,21 @@ const fallbackChannels = [
 function Brand() { return <a className="brand" href="/" aria-label="MyTV"><img src="/assets/mytv-logo.png" alt="MyTV" /></a> }
 
 function Header({ portal, setPortal }) {
-  return <header className="topbar"><Brand /><nav><a href="#recursos">Recursos</a><a href="#esportes">Esportes</a><a href="#planos">Planos</a></nav><button className="outline" onClick={() => setPortal(!portal)}>{portal ? 'Voltar ao site' : 'Minha conta'} <span>↗</span></button></header>
+  return <header className="topbar"><Brand /><nav><a href="#recursos">Recursos</a><a href="#esportes">Esportes</a><a href="#planos">Planos</a></nav><div className="topbar-actions"><a className="watch-link" href="https://watch.mytvapp.com.br">▶ Assistir</a><button className="outline" onClick={() => setPortal(!portal)}>{portal ? 'Voltar ao site' : 'Minha conta'} <span>↗</span></button></div></header>
+}
+
+function WatchAccess() {
+  const [hint, setHint] = useState('Assista diretamente pelo navegador.')
+  useEffect(() => {
+    const ua = navigator.userAgent || ''
+    const ios = /iPhone|iPad|iPod/i.test(ua)
+    const mac = /Macintosh/i.test(ua)
+    const android = /Android/i.test(ua)
+    if (ios) setHint('No Safari: toque em Compartilhar e depois em “Adicionar à Tela de Início”.')
+    else if (mac) setHint('No Chrome ou Safari, adicione o Watch aos seus apps para abrir como aplicativo.')
+    else if (android) setHint('Use o app Android ou abra o Watch direto no navegador.')
+  }, [])
+  return <div className="watch-access"><div><small>DISPONÍVEL PARA VOCÊ</small><div className="platform-list"><span>🤖 Android</span><span> iPhone e iPad</span><span>⊞ Windows</span><span> macOS</span></div></div><div className="watch-access-action"><a className="watch-primary" href="https://watch.mytvapp.com.br">Assistir no Watch</a><p>{hint}</p></div></div>
 }
 
 function LiveMock() {
@@ -180,7 +195,7 @@ function ChannelWall() {
 function Landing({ setPortal, officialPlans, onChoosePlan }) {
   const [browse, setBrowse] = useState('')
   if (browse) return <BrowsePage kind={browse} onBack={() => setBrowse('')} officialPlans={officialPlans} />
-  return <><section className="hero"><div className="hero-copy"><p className="eyebrow">MYTV · DO SEU JEITO</p><h1>Uma TV completa.<br /><em>Uma experiência só sua.</em></h1><p className="lead">Canais ao vivo, filmes, séries e esportes em uma experiência rápida, elegante e feita para a sua TV.</p><div className="hero-actions"><button className="primary" onClick={() => document.querySelector('#planos').scrollIntoView({ behavior: 'smooth' })}>Começar agora <span>→</span></button><button className="text-button" onClick={() => document.querySelector('#recursos').scrollIntoView({ behavior: 'smooth' })}>Conheça a MyTV <span>↓</span></button></div><div className="trust"><span>✦</span><p><b>Feito para TV</b><small>Experiência pensada para o controle remoto.</small></p></div></div><div className="hero-visual"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><LiveMock /></div></section>
+  return <><section className="hero"><div className="hero-copy"><p className="eyebrow">MYTV · DO SEU JEITO</p><h1>Uma TV completa.<br /><em>Uma experiência só sua.</em></h1><p className="lead">Canais ao vivo, filmes, séries e esportes em uma experiência rápida, elegante e feita para a sua TV.</p><div className="hero-actions"><button className="primary" onClick={() => document.querySelector('#planos').scrollIntoView({ behavior: 'smooth' })}>Começar agora <span>→</span></button><a className="watch-hero" href="https://watch.mytvapp.com.br">▶ Assistir</a><button className="text-button" onClick={() => document.querySelector('#recursos').scrollIntoView({ behavior: 'smooth' })}>Conheça a MyTV <span>↓</span></button></div><WatchAccess /><div className="trust"><span>✦</span><p><b>Feito para TV</b><small>Experiência pensada para o controle remoto.</small></p></div></div><div className="hero-visual"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><LiveMock /></div></section>
   <section id="recursos" className="features section"><div className="section-heading"><p className="eyebrow">TUDO EM UM SÓ LUGAR</p><h2>Mais conteúdo.<br />Menos complicação.</h2><p>A MyTV organiza tudo que você gosta em uma navegação simples e rápida.</p></div><FeatureCards onOpen={setBrowse} /></section>
   <ChannelWall />
   <SportsAgenda />
