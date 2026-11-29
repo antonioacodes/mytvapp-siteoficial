@@ -269,6 +269,12 @@ function Portal({ setPortal, officialPlans, selectedPlan, onChoosePlan }) {
     setStep(plan?.id ? 'payment' : 'plans')
   }
   useEffect(() => { if (!token) return; run(() => siteAccount('me', {}, token).then(response => { setAccount(response.account); setStep(plan?.id ? 'payment' : 'plans') })) }, [])
+  useEffect(() => {
+    if (step !== 'pix' || !token) return undefined
+    const checkPayment = () => siteAccount('me', {}, token).then(response => { if (response.account.can_watch) { setAccount(response.account); setPayment(null); setStep('plans'); setError(`Pagamento confirmado. Sua conta MyTV #${response.account.id} está ativa.`) } }).catch(() => {})
+    checkPayment(); const timer = window.setInterval(checkPayment, 10000)
+    return () => window.clearInterval(timer)
+  }, [step, token])
 
   const lookup = () => run(async () => {
     const response = await siteAccount('lookup', { account_id: accountId })
