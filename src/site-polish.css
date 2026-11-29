@@ -32,6 +32,10 @@ body { margin: 0; overscroll-behavior-y: none; }
 .legal-card article:last-child { border-bottom: 0; }
 .legal-card h2 { margin: 0 0 8px; color: #f7fbff; font-size: 17px; }
 .legal-card p { margin: 0; color: #aeb8c8; font-size: 14px; line-height: 1.65; }
+.checkout-plan-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 9px; }
+.checkout-plan-picker button { display: grid; gap: 4px; padding: 12px; border: 1px solid rgba(255,255,255,.15); border-radius: 10px; background: #08121a; color: #eaf7fa; text-align: left; font: inherit; cursor: pointer; }
+.checkout-plan-picker button.selected { border-color: #50d8fa; background: #07333d; }
+.checkout-plan-picker span { color: #50d8fa; font-size: 12px; font-weight: 800; }
 
 @media (max-width: 760px) {
   .watch-access { display: grid; }
