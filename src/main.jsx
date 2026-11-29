@@ -5,6 +5,7 @@ import './brand.css'
 import './channel-wall.css'
 import './catalog.css'
 import './watch-access.css'
+import './site-polish.css'
 
 function FeatureIcon({ type }) {
   if (type === 'live') return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M8 21h8M12 17v4" /></svg>
@@ -39,6 +40,15 @@ function Header({ portal, setPortal }) {
   return <header className="topbar"><Brand /><nav><a href="#recursos">Recursos</a><a href="#esportes">Esportes</a><a href="#planos">Planos</a></nav><div className="topbar-actions"><a className="watch-link" href="https://watch.mytvapp.com.br">▶ Assistir</a><button className="outline" onClick={() => setPortal(!portal)}>{portal ? 'Voltar ao site' : 'Minha conta'} <span>↗</span></button></div></header>
 }
 
+function DeviceIcon({ type, small = false }) {
+  const paths = {
+    tv: <><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M8 21h8M12 17v4" /></>,
+    phone: <><rect x="7" y="3" width="10" height="18" rx="2" /><path d="M11 18h2" /></>,
+    computer: <><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></>
+  }
+  return <svg className={small ? 'os-icon' : 'device-title-icon'} viewBox="0 0 24 24" aria-hidden="true">{paths[type]}</svg>
+}
+
 function WatchAccess() {
   const [hint, setHint] = useState('Assista diretamente pelo navegador.')
   useEffect(() => {
@@ -50,7 +60,12 @@ function WatchAccess() {
     else if (mac) setHint('No Chrome ou Safari, adicione o Watch aos seus apps para abrir como aplicativo.')
     else if (android) setHint('Use o app Android ou abra o Watch direto no navegador.')
   }, [])
-  return <div className="watch-access"><div><small>DISPONÍVEL PARA VOCÊ</small><div className="platform-list"><span>🤖 Android</span><span> iPhone e iPad</span><span>⊞ Windows</span><span> macOS</span></div></div><div className="watch-access-action"><a className="watch-primary" href="https://watch.mytvapp.com.br">Assistir no Watch</a><p>{hint}</p></div></div>
+  return <div className="watch-access">
+    <div><small>DISPONÍVEL PARA VOCÊ</small><div className="device-groups">
+      <section><h3><DeviceIcon type="tv" />TV</h3><div><span><DeviceIcon type="tv" small />TV Android</span><span><DeviceIcon type="tv" small />TV Smart</span><span><DeviceIcon type="tv" small />TV Box</span></div></section>
+      <section><h3><DeviceIcon type="phone" />Celular</h3><div><span>🤖 Android</span><span> iPhone / iPad</span></div></section>
+      <section><h3><DeviceIcon type="computer" />Computador</h3><div><span>⊞ Windows</span><span> macOS</span><span>♧ Linux</span></div></section>
+    </div></div><div className="watch-access-action"><a className="watch-primary" href="https://watch.mytvapp.com.br">Assistir no Watch</a><p>{hint}</p></div></div>
 }
 
 function LiveMock() {
@@ -119,6 +134,7 @@ function BrowsePage({ kind, onBack, officialPlans }) {
       .catch(() => {})
     return () => controller.abort()
   }, [kind])
+  useEffect(() => { window.scrollTo(0, 0) }, [kind])
   const goPlans = () => document.querySelector('#planos')?.scrollIntoView({ behavior: 'smooth' })
   if (kind === 'sports') return <><SportsAgenda /><section id="planos" className="plans section"><PlanGrid plans={officialPlans} onChoose={goPlans} /></section></>
   if (kind === 'live') {
@@ -192,7 +208,23 @@ function ChannelWall() {
   return <section className="channel-wall-section"><div className="channel-wall-heading"><p className="eyebrow">CANAIS QUE VOCÊ GOSTA</p><h2>Uma TV que nunca<br />fica parada.</h2><p>Uma seleção viva de canais, categorias e conteúdos para você explorar no seu ritmo.</p></div><div className="channel-wall" aria-label="Canais disponíveis na MyTV">{rows.map((row, index) => <div className={`channel-track row-${index + 1}`} key={index}>{[...row, ...row].map((channel, itemIndex) => <div className="channel-tile" key={`${channel.id}-${itemIndex}`}><img src={imageUrl(channel)} alt={channel.name} onError={(event) => { event.currentTarget.closest('.channel-tile')?.remove() }} /></div>)}</div>)}</div><button className="primary wall-cta" onClick={goToPlans}>Conhecer a MyTV <span>→</span></button></section>
 }
 
-function Landing({ setPortal, officialPlans, onChoosePlan }) {
+const legalContent = {
+  termos: { eyebrow: 'TERMOS DE USO', title: 'Tudo claro para você assistir com tranquilidade.', intro: 'Estes termos explicam como usar a MyTV e manter a sua conta segura.', sections: [['Uso da conta', 'A conta é pessoal. Mantenha seu ID e sua senha protegidos e não compartilhe o acesso com terceiros.'], ['Assinaturas e pagamentos', 'A ativação ou renovação ocorre após a confirmação do pagamento. Planos, valores e prazos exibidos na área de assinatura são os válidos no momento da compra.'], ['Disponibilidade', 'A programação e o catálogo podem variar de acordo com disponibilidade técnica, regional e atualizações das fontes de conteúdo.'], ['Suporte', 'Caso precise de ajuda, use os canais oficiais de suporte informados nesta página.']] },
+  privacidade: { eyebrow: 'PRIVACIDADE', title: 'Seus dados tratados com responsabilidade.', intro: 'A MyTV utiliza somente as informações necessárias para manter sua conta, atendimento e pagamento.', sections: [['Dados que usamos', 'Podemos tratar nome, e-mail, telefone, identificador do dispositivo e dados de assinatura para oferecer acesso e suporte.'], ['Segurança', 'Aplicamos controles de acesso e medidas técnicas para proteger informações da conta. Nunca peça nem compartilhe sua senha em canais não oficiais.'], ['Comunicações', 'Podemos enviar mensagens essenciais sobre sua conta, pagamentos e atendimento.'], ['Seus direitos', 'Você pode solicitar atualização dos seus dados pelos canais oficiais de suporte.']] },
+  suporte: { eyebrow: 'SUPORTE MYTV', title: 'Estamos aqui para ajudar.', intro: 'Confira os passos rápidos antes de falar com a equipe.', sections: [['Acesso à conta', 'Tenha em mãos o ID exibido no aplicativo. Pelo portal você pode criar a senha, completar seus dados e renovar o plano.'], ['Problemas para assistir', 'Verifique a conexão, reinicie o aplicativo e tente novamente. Se persistir, informe o canal ou título, horário e seu ID ao suporte.'], ['Pagamentos', 'Após a confirmação do PIX, a assinatura é atualizada automaticamente. Guarde o comprovante até a liberação.'], ['Atendimento', 'Use o canal de suporte informado pelo seu revendedor ou pela equipe MyTV.']] }
+}
+
+function SiteFooter({ onOpenPage }) {
+  const open = (page) => (event) => { event.preventDefault(); onOpenPage(page) }
+  return <footer className="site-footer"><div className="footer-brand"><Brand /><p>TV ao vivo, filmes, séries e esportes em uma experiência feita para você.</p><a className="footer-watch" href="https://watch.mytvapp.com.br">▶ Assistir no Watch</a></div><div><h3>MyTV</h3><a href="#recursos">Recursos</a><a href="#esportes">Esportes</a><a href="#planos">Planos</a></div><div><h3>Atendimento</h3><a href="/suporte" onClick={open('suporte')}>Central de suporte</a><a href="/minha-conta">Minha conta</a><a href="https://watch.mytvapp.com.br">Assistir online</a></div><div><h3>Legal</h3><a href="/termos" onClick={open('termos')}>Termos de uso</a><a href="/privacidade" onClick={open('privacidade')}>Privacidade</a></div><div className="footer-bottom"><p>© {new Date().getFullYear()} MyTV. Todos os direitos reservados.</p><p>Uma experiência digital segura e pensada para todos os seus dispositivos.</p></div></footer>
+}
+
+function LegalPage({ page, onBack }) {
+  const content = legalContent[page] || legalContent.termos
+  return <main className="legal-page"><section><button className="legal-back" onClick={onBack}>← Voltar para a MyTV</button><p className="eyebrow">{content.eyebrow}</p><h1>{content.title}</h1><p className="legal-intro">{content.intro}</p><div className="legal-card">{content.sections.map(([title, text]) => <article key={title}><h2>{title}</h2><p>{text}</p></article>)}</div></section></main>
+}
+
+function Landing({ setPortal, officialPlans, onChoosePlan, onOpenPage }) {
   const [browse, setBrowse] = useState('')
   if (browse) return <BrowsePage kind={browse} onBack={() => setBrowse('')} officialPlans={officialPlans} />
   return <><section className="hero"><div className="hero-copy"><p className="eyebrow">MYTV · DO SEU JEITO</p><h1>Uma TV completa.<br /><em>Uma experiência só sua.</em></h1><p className="lead">Canais ao vivo, filmes, séries e esportes em uma experiência rápida, elegante e feita para a sua TV.</p><div className="hero-actions"><button className="primary" onClick={() => document.querySelector('#planos').scrollIntoView({ behavior: 'smooth' })}>Começar agora <span>→</span></button><a className="watch-hero" href="https://watch.mytvapp.com.br">▶ Assistir</a><button className="text-button" onClick={() => document.querySelector('#recursos').scrollIntoView({ behavior: 'smooth' })}>Conheça a MyTV <span>↓</span></button></div><WatchAccess /><div className="trust"><span>✦</span><p><b>Feito para TV</b><small>Experiência pensada para o controle remoto.</small></p></div></div><div className="hero-visual"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><LiveMock /></div></section>
@@ -201,7 +233,7 @@ function Landing({ setPortal, officialPlans, onChoosePlan }) {
   <SportsAgenda />
   <section id="planos" className="plans section"><PlanGrid plans={officialPlans} onChoose={onChoosePlan} /></section>
   <section className="cta section"><div><p className="eyebrow">PRONTO PARA COMEÇAR?</p><h2>Sua próxima tela favorita<br />começa aqui.</h2></div><button className="primary" onClick={() => setPortal(true)}>Acessar minha conta <span>→</span></button></section>
-  <footer><Brand /><p>© {new Date().getFullYear()} MyTV. Todos os direitos reservados.</p><div><a href="#">Termos</a><a href="#">Privacidade</a><a href="#">Suporte</a></div></footer></>
+  <SiteFooter onOpenPage={onOpenPage} /></>
 }
 
 async function siteAccount(action, payload = {}, token = '') {
@@ -268,5 +300,16 @@ function Portal({ setPortal, officialPlans, selectedPlan, onChoosePlan }) {
   </section></main>
 }
 
-function App() { const [portal, setPortal] = useState(location.pathname.startsWith('/minha-conta')); const [selectedPlan, setSelectedPlan] = useState(null); const officialPlans = useOfficialPlans(); const choosePlan = (plan) => { setSelectedPlan(plan); setPortal(true) }; return <><Header portal={portal} setPortal={setPortal} />{portal ? <Portal setPortal={setPortal} officialPlans={officialPlans} selectedPlan={selectedPlan} onChoosePlan={choosePlan} /> : <Landing setPortal={setPortal} officialPlans={officialPlans} onChoosePlan={choosePlan} />}</> }
+function App() {
+  const initialPage = location.pathname.replace(/^\//, '')
+  const [portal, setPortal] = useState(location.pathname.startsWith('/minha-conta'))
+  const [legalPage, setLegalPage] = useState(Object.prototype.hasOwnProperty.call(legalContent, initialPage) ? initialPage : '')
+  const [selectedPlan, setSelectedPlan] = useState(null)
+  const officialPlans = useOfficialPlans()
+  const choosePlan = (plan) => { setSelectedPlan(plan); setPortal(true); setLegalPage(''); history.pushState({}, '', '/minha-conta'); window.scrollTo(0, 0) }
+  const openLegalPage = (page) => { setPortal(false); setLegalPage(page); history.pushState({}, '', `/${page}`); window.scrollTo(0, 0) }
+  const closeLegalPage = () => { setLegalPage(''); history.pushState({}, '', '/'); window.scrollTo(0, 0) }
+  const togglePortal = (value) => { setPortal(value); setLegalPage(''); history.pushState({}, '', value ? '/minha-conta' : '/'); window.scrollTo(0, 0) }
+  return <><Header portal={portal} setPortal={togglePortal} />{portal ? <Portal setPortal={togglePortal} officialPlans={officialPlans} selectedPlan={selectedPlan} onChoosePlan={choosePlan} /> : legalPage ? <><LegalPage page={legalPage} onBack={closeLegalPage} /><SiteFooter onOpenPage={openLegalPage} /></> : <Landing setPortal={togglePortal} officialPlans={officialPlans} onChoosePlan={choosePlan} onOpenPage={openLegalPage} />}</>
+}
 createRoot(document.getElementById('root')).render(<App />)
