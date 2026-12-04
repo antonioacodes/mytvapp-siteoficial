@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
 import './brand.css'
@@ -19,6 +19,53 @@ const plans = [
 ]
 
 const API_BASE = (import.meta.env.VITE_MYT_API_BASE || 'https://acodes.pro/mytv_backend/api').replace(/\/$/, '')
+const defaultBranding = {
+  app_name: 'MyTV',
+  site_title: 'MyTV — tudo para assistir, do seu jeito',
+  logo_url: '/assets/mytv-logo.png',
+  favicon_url: '/assets/mytv-logo.png'
+}
+const BrandingContext = createContext(defaultBranding)
+
+function versionedAsset(url, version) {
+  if (!url) return ''
+  return `${url}${url.includes('?') ? '&' : '?'}v=${encodeURIComponent(version || Date.now())}`
+}
+
+function BrandingProvider({ children }) {
+  const [branding, setBranding] = useState(defaultBranding)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch(`${API_BASE}/site_branding.php`, { cache: 'no-store', signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(payload => {
+        const next = payload?.branding
+        if (!next) return
+        const merged = { ...defaultBranding, ...next }
+        setBranding(merged)
+        document.title = merged.site_title || merged.app_name || defaultBranding.site_title
+        const iconUrl = versionedAsset(merged.favicon_url || merged.logo_url, merged.cache_bust)
+        if (iconUrl) {
+          for (const selector of ['link[rel="icon"]', 'link[rel="apple-touch-icon"]']) {
+            let element = document.querySelector(selector)
+            if (!element) {
+              element = document.createElement('link')
+              element.rel = selector.includes('apple') ? 'apple-touch-icon' : 'icon'
+              document.head.append(element)
+            }
+            element.href = iconUrl
+          }
+        }
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [])
+
+  return <BrandingContext.Provider value={branding}>{children}</BrandingContext.Provider>
+}
+
+function useBranding() { return useContext(BrandingContext) }
 const fallbackEvents = [
   { id: 'demo-1', leagueName: 'Futebol', sportCategory: 'Futebol', homeTeam: 'Partida em destaque', awayTeam: 'Ao vivo', timeStr: '19:30', isLive: true, broadcastChannel: 'MyTV' },
   { id: 'demo-2', leagueName: 'Agenda MyTV', sportCategory: 'Outros', homeTeam: 'Mais esportes', awayTeam: 'Hoje', timeStr: '21:00', isLive: false, broadcastChannel: 'MyTV' }
@@ -34,7 +81,11 @@ const fallbackChannels = [
   categories: index < 6 ? ['Canais abertos'] : index < 12 ? ['Esportes'] : ['Filmes e séries']
 }))
 
-function Brand() { return <a className="brand" href="/" aria-label="MyTV"><img src="/assets/mytv-logo.png" alt="MyTV" /></a> }
+function Brand() {
+  const branding = useBranding()
+  const src = versionedAsset(branding.logo_url || defaultBranding.logo_url, branding.cache_bust)
+  return <a className="brand" href="/" aria-label={branding.app_name || 'MyTV'}><img src={src} alt={branding.app_name || 'MyTV'} /></a>
+}
 
 function Header({ portal, setPortal }) {
   const openWatch = async (event) => { const token = sessionStorage.getItem('mytv_site_token'); if (!token) return; event.preventDefault(); try { const handoff = await siteAccount('create_handoff', { target: 'watch' }, token); location.assign(`https://watch.mytvapp.com.br/?handoff=${encodeURIComponent(handoff.ticket)}`) } catch { location.assign('https://watch.mytvapp.com.br') } }
@@ -324,6 +375,6 @@ function App() {
   const openLegalPage = (page) => { setPortal(false); setLegalPage(page); history.pushState({}, '', `/${page}`); window.scrollTo(0, 0) }
   const closeLegalPage = () => { setLegalPage(''); history.pushState({}, '', '/'); window.scrollTo(0, 0) }
   const togglePortal = (value) => { setPortal(value); setLegalPage(''); history.pushState({}, '', value ? '/minha-conta' : '/'); window.scrollTo(0, 0) }
-  return <><Header portal={portal} setPortal={togglePortal} />{portal ? <Portal setPortal={togglePortal} officialPlans={officialPlans} selectedPlan={selectedPlan} onChoosePlan={choosePlan} /> : legalPage ? <><LegalPage page={legalPage} onBack={closeLegalPage} /><SiteFooter onOpenPage={openLegalPage} /></> : <Landing setPortal={togglePortal} officialPlans={officialPlans} onChoosePlan={choosePlan} onOpenPage={openLegalPage} />}</>
+  return <BrandingProvider><Header portal={portal} setPortal={togglePortal} />{portal ? <Portal setPortal={togglePortal} officialPlans={officialPlans} selectedPlan={selectedPlan} onChoosePlan={choosePlan} /> : legalPage ? <><LegalPage page={legalPage} onBack={closeLegalPage} /><SiteFooter onOpenPage={openLegalPage} /></> : <Landing setPortal={togglePortal} officialPlans={officialPlans} onChoosePlan={choosePlan} onOpenPage={openLegalPage} />}</BrandingProvider>
 }
 createRoot(document.getElementById('root')).render(<App />)
