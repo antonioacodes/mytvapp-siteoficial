@@ -56,3 +56,46 @@
   .sport-filters {gap:8px}
   .sport-filters button {padding:11px;gap:7px;font-size:13px}
 }
+.member {max-width:1360px;margin:30px auto;display:grid;grid-template-columns:248px minmax(0,1fr);gap:clamp(24px,5vw,78px);padding:0 26px 60px;overflow-wrap:anywhere}
+.member aside {border-right:1px solid var(--line);padding-right:18px;min-height:75vh}
+.member :is(.identity,.subscription,dl,.shortcuts>*) {background:#101722;border:1px solid var(--line);border-radius:16px}
+.identity,.help-strip,.subscription {display:flex;align-items:center;gap:14px;padding:18px}
+.identity {font-weight:700;margin-bottom:25px}
+.identity b {flex:none;border-radius:50%;background:var(--cyan);color:#05121c;width:40px;line-height:40px;text-align:center}
+.member small {display:block;font-size:13px;margin-top:5px;color:#a6b8cc;font-weight:400}
+.member nav {display:grid;gap:6px}
+.member nav>*,.member .shortcuts>* {display:flex;gap:12px;align-items:center;padding:14px;font:inherit;font-weight:600;font-size:15px;text-decoration:none;text-align:left;color:#c3cfe0}
+.member nav>* {border:0;background:none;border-radius:10px}
+.member nav :is([aria-current],:hover) {background:var(--cyan);color:#04121e}
+.help-strip {background:#092321;border:1px solid #125144;border-radius:14px;flex-wrap:wrap}
+.help-strip div {margin-right:auto}
+.help-strip button {background:#42e1ae;border:0;border-radius:10px;font-weight:700;padding:12px;color:#03261b}
+.help-strip button:last-child {background:none;color:white;font-size:21px;padding:4px}
+.member h1 {font-size:clamp(30px,4vw,46px);letter-spacing:-.04em;line-height:1.15;margin:34px 0 10px}
+.member h2 {font-size:clamp(21px,3vw,30px);letter-spacing:-.025em;margin:16px 0}
+.member p,.member dt {color:#a8b8cc;line-height:1.55}
+.member .subscription {justify-content:space-between;flex-wrap:wrap;padding:32px;margin:30px 0;background:linear-gradient(120deg,#0b2635,#101722)}
+.subscription strong {font-size:14px;color:var(--cyan)}
+.shortcuts,.member dl {display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.member .shortcuts>* {flex-direction:column;align-items:start;padding:22px 16px;color:white}
+.member .shortcuts>*:hover {border-color:var(--cyan)}
+.shortcuts svg {color:var(--cyan);box-sizing:content-box;background:#103240;border-radius:12px;padding:12px}
+.member dl {grid-template-columns:1fr 1fr;padding:26px;gap:26px}
+.member dd {margin:6px 0;font-weight:600}
+.member .checkout-card {margin-top:24px;min-width:0}
+.member .checkout-card h1 {margin:0;font-size:32px}
+.member dialog {background:#101722;color:white;border:1px solid var(--line);border-radius:20px;width:min(92vw,440px);padding:28px}
+.member dialog::backdrop {background:#000b}
+.member dialog textarea {display:block;width:100%;margin-top:12px;background:#080e16;color:white;padding:14px;min-height:115px;border-radius:10px;font:inherit}
+.member dialog button {margin:6px}
+.member dialog button:disabled {opacity:.5}
+@media(max-width:960px){.shortcuts{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){
+  .member {display:block;padding:0 16px 40px}
+  .member aside {min-height:0;padding:0;border:0;margin-bottom:18px}
+  .member nav {display:flex;overflow:auto}
+  .member nav>* {white-space:nowrap;font-size:13px;padding:12px}
+  .identity {margin-bottom:12px}
+  .member dl {grid-template-columns:1fr}
+  .member .subscription {padding:20px}
+}

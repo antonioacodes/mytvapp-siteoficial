@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
 import './brand.css'
@@ -101,6 +101,7 @@ function SportIcon({ name }) {
 }
 
 function Updates() {
+  const download = location.pathname.startsWith('/baixar')
   const [items, setItems] = useState(null)
   const [error, setError] = useState(false)
   useEffect(() => {
@@ -109,13 +110,14 @@ function Updates() {
       .then(async response => {
         const data = await response.json()
         if (!response.ok || !Array.isArray(data.updates)) throw new Error()
-        setItems(data.updates.slice(0, 3))
+        setItems(data.updates.slice(0, download ? 1 : 3))
       })
       .catch(() => { if (!controller.signal.aborted) setError(true) })
     return () => controller.abort()
   }, [])
   return <main className="guide" id="baixar">
-    <p className="eyebrow">MYTV PARA ANDROID</p><h1>Atualizações</h1>
+    <p className="eyebrow">MYTV PARA ANDROID</p><h1>{download ? 'Baixar MyTV' : 'Atualizações'}</h1>
+    {download && <a href="/atualizacoes/">Ver todas as versões recentes →</a>}
     {error ? <p role="alert">Não foi possível carregar as versões. <a href="/atualizacoes">Tentar novamente</a></p> :
       !items ? <p role="status">Buscando versões…</p> : !items.length ? <p>Nenhuma versão publicada.</p> :
       items.map((item, index) => <article className="release" key={index}>
@@ -161,7 +163,7 @@ function Header({ portal, setPortal }) {
   const openWatch = async (event) => { const token = sessionStorage.getItem('mytv_site_token'); if (!token) return; event.preventDefault(); try { const handoff = await siteAccount('create_handoff', { target: 'watch' }, token); location.assign(`https://watch.mytvapp.com.br/?handoff=${encodeURIComponent(handoff.ticket)}`) } catch { location.assign('https://watch.mytvapp.com.br') } }
   return <header className="topbar"><Brand /><nav aria-label="Principal">
     <a href="/#recursos">Recursos</a><a href="/#esportes">Esportes</a><a href="/#planos">Planos</a>
-    <a href="/tutorial">Tutorial</a><a href="/atualizacoes#baixar">Baixar</a><a href="/minha-conta">Recarregar</a>
+    <a href="/tutorial">Tutorial</a><a href="/baixar/">Baixar</a><a href="/minha-conta/#recarregar">Recarregar</a>
   </nav><div className="topbar-actions"><a className="watch-link" href="https://watch.mytvapp.com.br" onClick={openWatch}>▶ Assistir</a><button className="outline" onClick={() => setPortal(!portal)}>{portal ? 'Voltar ao site' : 'Minha conta'} <span>↗</span></button></div></header>
 }
 
@@ -347,7 +349,7 @@ const legalContent = {
 
 function SiteFooter({ onOpenPage }) {
   const open = (page) => (event) => { event.preventDefault(); onOpenPage(page) }
-  return <footer className="site-footer"><div className="footer-brand"><Brand /><p>TV ao vivo, filmes, séries e esportes em uma experiência feita para você.</p><a className="footer-watch" href="https://watch.mytvapp.com.br">▶ Assistir no Watch</a></div><div><h3>MyTV</h3><a href="/#recursos">Recursos</a><a href="/#esportes">Esportes</a><a href="/#planos">Planos</a><a href="/atualizacoes">Atualizações</a></div><div><h3>Atendimento</h3><a href="/suporte" onClick={open('suporte')}>Suporte</a><a href="/minha-conta">Minha conta</a><a href="/tutorial">Tutorial</a></div><div><h3>Legal</h3><a href="/termos" onClick={open('termos')}>Termos de uso</a><a href="/privacidade" onClick={open('privacidade')}>Privacidade</a></div><div className="footer-bottom"><p>© {new Date().getFullYear()} MyTV. Todos os direitos reservados.</p><p><a href="#root">Voltar ao topo ↑</a></p></div></footer>
+  return <footer className="site-footer"><div className="footer-brand"><Brand /><p>TV ao vivo, filmes, séries e esportes em uma experiência feita para você.</p><a className="footer-watch" href="https://watch.mytvapp.com.br">▶ Assistir no Watch</a></div><div><h3>MyTV</h3><a href="/#recursos">Recursos</a><a href="/#esportes">Esportes</a><a href="/#planos">Planos</a><a href="/atualizacoes">Atualizações</a></div><div><h3>Atendimento</h3><a href="/suporte" onClick={open('suporte')}>Suporte</a><a href="https://wa.me/5518981986749">WhatsApp</a><a href="/minha-conta">Minha conta</a><a href="/tutorial">Tutorial</a></div><div><h3>Legal</h3><a href="/termos" onClick={open('termos')}>Termos de uso</a><a href="/privacidade" onClick={open('privacidade')}>Privacidade</a></div><div className="footer-bottom"><p>© {new Date().getFullYear()} MyTV. Todos os direitos reservados.</p><p><a href="#root">Voltar ao topo ↑</a></p></div></footer>
 }
 
 function LegalPage({ page, onBack }) {
@@ -386,6 +388,62 @@ async function siteAccount(action, payload = {}, token = '') {
   return data
 }
 
+function AccountPanel({ account, step, navigate, logout, children }) {
+  const [message, setMessage] = useState('')
+  const [banner, setBanner] = useState(true)
+  const dialog = useRef(null)
+  const name = account.name?.trim() || 'Cliente MyTV'
+  const expiry = String(account.expires_at || '').slice(0,10).split('-').reverse().join('/')
+  const support = () => dialog.current.showModal()
+  const links = [
+    ['dashboard','Visão geral','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
+    ['profile','Meu perfil','M8 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21a8 7 0 0 1 16 0'],
+    ['plans','Recarregar','M3 5h18v14H3zM3 10h18M6 15h4'],
+    ['/baixar/','Baixar aplicativo','M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5'],
+    ['/tutorial/','Como instalar','M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v15'],
+    ['help','Suporte','M3 15v-4a9 9 0 0 1 18 0v6a4 4 0 0 1-4 4h-5M3 12h4v6H3zM21 12h-4v6h4z']
+  ]
+  const action = ([key,label,path], card=false) => {
+    const Tag = key.startsWith('/') ? 'a' : 'button'
+    return <Tag key={key} href={Tag === 'a' ? key : undefined}
+      onClick={Tag === 'a' ? undefined : key === 'help' ? support : () => navigate(key)}
+      aria-current={!card && key === step ? 'page' : undefined}>
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={path}/></svg>
+      {label}
+    </Tag>
+  }
+  return <main className="member">
+    <aside>
+      <div className="identity"><b>{name[0].toUpperCase()}</b><div>{name}<small>ID {account.id}</small></div></div>
+      <nav aria-label="Área do cliente">{links.map(link => action(link))}<button onClick={logout}>Sair da conta</button></nav>
+    </aside>
+    <div className="member-body">
+      {banner && <div className="help-strip"><div><b>Precisa de ajuda?</b><small>Fale com a equipe MyTV pelo WhatsApp.</small></div>
+        <button onClick={support}>Falar no WhatsApp</button><button aria-label="Dispensar aviso" onClick={() => setBanner(false)}>×</button>
+      </div>}
+      {step === 'dashboard' && <>
+        <h1>Olá, {name.split(' ')[0]}!</h1><p>Confira seu acesso e gerencie sua assinatura.</p>
+        <section className="subscription"><div><strong>{account.can_watch ? 'Acesso ativo' : 'Acesso indisponível'}</strong>
+          <h2>{expiry ? 'Vencimento em ' + expiry : 'Minha assinatura'}</h2></div>
+          <button className="primary" onClick={() => navigate('plans')}>Renovar plano →</button>
+        </section>
+        <div className="shortcuts">{[4,1,3,5].map(i => action(links[i], true))}</div>
+      </>}
+      {step === 'profile' && <><h1>Meu perfil</h1><dl>{[['Nome completo',name],['ID MyTV',account.id],['E-mail',account.email],['Telefone',account.phone]].map(([label,value]) =>
+        <div key={label}><dt>{label}</dt><dd>{value || 'Não informado'}</dd></div>)}</dl>
+        <button className="outline" onClick={support}>Solicitar alteração de dados</button></>}
+      {children}
+    </div>
+    <dialog ref={dialog} aria-labelledby="help-title">
+      <h2 id="help-title">Suporte MyTV</h2><p>+55 18 98198-6749</p>
+      <label>Como podemos ajudar?<textarea maxLength={600} value={message} onChange={e => setMessage(e.target.value)} placeholder="Descreva sua dúvida" /></label>
+      <p>O WhatsApp abrirá com seu ID MyTV e a mensagem para você revisar e enviar.</p>
+      <button className="primary" disabled={!message.trim()} onClick={() => window.open('https://wa.me/5518981986749?text=' + encodeURIComponent('Olá, meu ID MyTV é ' + account.id + '. ' + message.trim()), '_blank', 'noopener,noreferrer')}>Abrir WhatsApp</button>
+      <button className="outline" onClick={() => dialog.current.close()}>Fechar</button>
+    </dialog>
+  </main>
+}
+
 function Portal({ setPortal, officialPlans, selectedPlan, onChoosePlan }) {
   const [step, setStep] = useState('id')
   const [accountId, setAccountId] = useState('')
@@ -406,14 +464,41 @@ function Portal({ setPortal, officialPlans, selectedPlan, onChoosePlan }) {
     saveToken(value)
     const response = await siteAccount('me', {}, value)
     setAccount(response.account)
-    setStep(selectedPlan?.id ? 'payment' : 'plans')
+    setPassword('')
+    setStep(entryStep(response.account))
   }
-  useEffect(() => { if (!token) return; run(() => siteAccount('me', {}, token).then(response => { setAccount(response.account); setStep(selectedPlan?.id ? 'payment' : 'plans') })) }, [])
+  const entryStep = user => selectedPlan?.id ? 'payment' :
+    (!user.can_watch || location.hash === '#recarregar' || location.pathname.startsWith('/recarregar')) ? 'plans' : 'dashboard'
+  useEffect(() => {
+    if (!token) return
+    let cancelled = false
+    run(async () => {
+      const response = await siteAccount('me', {}, token)
+      if (!cancelled) { setAccount(response.account); setStep(entryStep(response.account)) }
+    })
+    return () => { cancelled = true }
+  }, [])
+  useEffect(() => {
+    const recharge = () => { if (account && location.hash === '#recarregar') setStep('plans') }
+    window.addEventListener('hashchange', recharge)
+    return () => window.removeEventListener('hashchange', recharge)
+  }, [account])
   useEffect(() => {
     if (step !== 'pix' || !token) return undefined
-    const checkPayment = () => siteAccount('me', {}, token).then(response => { if (response.account.can_watch) { setAccount(response.account); setPayment(null); setStep('plans'); setError(`Pagamento confirmado. Sua conta MyTV #${response.account.id} está ativa.`) } }).catch(() => {})
+    let cancelled = false
+    const checkPayment = async () => {
+      try {
+        const { account: updated } = await siteAccount('me', {}, token)
+        if (cancelled || !updated.can_watch) return
+        if (account?.can_watch && updated.expires_at === account.expires_at) return
+        setAccount(updated)
+        setPayment(null)
+        setStep('dashboard')
+        setError('Seu acesso foi atualizado.')
+      } catch {}
+    }
     checkPayment(); const timer = window.setInterval(checkPayment, 10000)
-    return () => window.clearInterval(timer)
+    return () => { cancelled = true; window.clearInterval(timer) }
   }, [step, token])
 
   const byEmail = accountId.includes('@')
@@ -448,7 +533,7 @@ function Portal({ setPortal, officialPlans, selectedPlan, onChoosePlan }) {
   const choose = (item) => { onChoosePlan(item); setPayment(null); setStep('payment') }
   const copyPix = async () => { try { await navigator.clipboard.writeText(payment.pix_code); setError('Código PIX copiado.') } catch { setError('Copie o código PIX manualmente.') } }
 
-  return <main className="checkout-page"><section className="checkout-shell"><Brand />
+  const content = <>
     {error && <div className={error === 'Código PIX copiado.' ? 'checkout-notice success' : 'checkout-notice'}>{error}</div>}
     {step === 'id' && <form className="checkout-card" onSubmit={event => {
       event.preventDefault()
@@ -467,17 +552,33 @@ function Portal({ setPortal, officialPlans, selectedPlan, onChoosePlan }) {
     {step === 'signup' && <section className="checkout-card"><p className="eyebrow">CRIAR ASSINATURA</p><h1>Escolha um plano e faça seu cadastro.</h1><p>Assim que o PIX for confirmado, sua conta será ativada e o seu ID MyTV será gerado.</p><div className="checkout-fields"><label>Nome completo<input value={newProfile.name} onChange={event => setNewProfile({ ...newProfile, name: event.target.value })} autoComplete="name" /></label><label>E-mail<input type="email" value={newProfile.email} onChange={event => setNewProfile({ ...newProfile, email: event.target.value })} autoComplete="email" /></label><label>Telefone com DDD<input value={newProfile.phone} onChange={event => setNewProfile({ ...newProfile, phone: event.target.value })} inputMode="tel" autoComplete="tel" /></label><label>CPF do pagador<input value={newProfile.cpf} onChange={event => setNewProfile({ ...newProfile, cpf: event.target.value })} inputMode="numeric" /></label><label>Crie uma senha<input type="password" value={newProfile.password} onChange={event => setNewProfile({ ...newProfile, password: event.target.value })} autoComplete="new-password" /></label></div><div className="checkout-plan-picker">{officialPlans.map(item => <button key={item.id || item.name} className={plan?.id === item.id ? 'selected' : ''} onClick={() => onChoosePlan(item)}><b>{item.name}</b><span>R$ {item.price}</span></button>)}</div><button className="primary" disabled={loading} onClick={startSubscription}>{loading ? 'Gerando PIX…' : 'Gerar PIX'} <span>→</span></button><button className="link-action" onClick={() => setStep('id')}>Já tenho ID</button></section>}
     {step === 'login' && <section className="checkout-card"><p className="eyebrow">BEM-VINDO DE VOLTA</p><h1>Digite sua senha.</h1><p>Conta MyTV #{accountId}</p><label>Senha<input type="password" value={password} onChange={event => setPassword(event.target.value)} autoFocus /></label><button className="primary" disabled={loading} onClick={login}>{loading ? 'Entrando…' : 'Entrar e continuar'} <span>→</span></button><button className="link-action" onClick={() => setStep('id')}>Usar outro ID</button></section>}
     {step === 'complete' && <section className="checkout-card"><p className="eyebrow">COMPLETE SEU CADASTRO</p><h1>Proteja sua conta MyTV.</h1><p>Confirme seus dados para continuar.</p><div className="checkout-fields"><label>Nome completo<input value={profile.name} onChange={event => setProfile({ ...profile, name: event.target.value })} autoComplete="name" /></label><label>E-mail<input type="email" value={profile.email} onChange={event => setProfile({ ...profile, email: event.target.value })} autoComplete="email" /></label><label>Telefone com DDD<input value={profile.phone} onChange={event => setProfile({ ...profile, phone: event.target.value })} inputMode="tel" autoComplete="tel" /></label>{hasPassword ? <label>Senha atual<input type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} /></label> : <label>Crie uma senha<input type="password" value={profile.password} onChange={event => setProfile({ ...profile, password: event.target.value })} autoComplete="new-password" /></label>}</div><button className="primary" disabled={loading} onClick={complete}>{loading ? 'Salvando…' : 'Salvar e continuar'} <span>→</span></button></section>}
-    {step === 'plans' && <section className="checkout-card checkout-plans"><p className="eyebrow">ESCOLHA O SEU PLANO</p><h1>Qual plano funciona melhor para você?</h1>{officialPlans.map(item => <button className={item.featured ? 'checkout-plan featured' : 'checkout-plan'} key={item.id || item.name} onClick={() => choose(item)}><span><b>{item.name}</b><small>{item.note}</small></span><strong>R$ {item.price} →</strong></button>)}</section>}
+    {step === 'plans' && <section className="checkout-card checkout-plans"><p className="eyebrow">ESCOLHA O SEU PLANO</p><h1>{account?.can_watch ? 'Recarregar minha conta' : 'Renove seu acesso'}</h1>{officialPlans.map(item => <button className={item.featured ? 'checkout-plan featured' : 'checkout-plan'} key={item.id || item.name} onClick={() => choose(item)}><span><b>{item.name}</b><small>{item.note}</small></span><strong>R$ {item.price} →</strong></button>)}</section>}
     {step === 'payment' && <section className="checkout-card"><p className="eyebrow">FORMA DE PAGAMENTO</p><h1>Finalize com PIX.</h1><div className="selected-plan"><span>PLANO SELECIONADO</span><b>{plan?.name}</b><strong>R$ {plan?.price}</strong></div><button className="payment-method selected"><span className="pix-mark">PIX</span><span><b>PIX</b><small>Liberação automática após a confirmação.</small></span><i>✓</i></button><label>CPF do pagador<input value={cpf} onChange={event => setCpf(event.target.value)} inputMode="numeric" placeholder="000.000.000-00" /></label><button className="primary" disabled={loading} onClick={createPix}>{loading ? 'Gerando PIX…' : 'Gerar PIX'} <span>→</span></button></section>}
     {step === 'pix' && <section className="checkout-card pix-result"><p className="eyebrow">PIX GERADO</p><h1>Faça o pagamento para liberar.</h1><p>Use o QR Code no seu banco ou copie o código abaixo. A assinatura é atualizada automaticamente após a confirmação.</p>{payment?.qr_code_url && <img className="pix-qr" src={payment.qr_code_url} alt="QR Code PIX" />}<textarea value={payment?.pix_code || ''} readOnly aria-label="Código copia e cola PIX" /><button className="outline copy-pix" onClick={copyPix}>Copiar código PIX</button><small>Pagamento processado por {payment?.provider === 'veopag' ? 'VeoPag' : 'PixUp'}.</small></section>}
+  </>
+  if (account) return <AccountPanel account={account} step={step}
+    navigate={next => { setStep(next); setError(''); history.replaceState({}, '', '/minha-conta/' + (next === 'plans' ? '#recarregar' : '')) }}
+    logout={() => { sessionStorage.removeItem('mytv_site_token'); location.replace('/minha-conta/') }}>
+    {content}
+  </AccountPanel>
+  return <main className="checkout-page"><section className="checkout-shell"><Brand />{content}
     <button className="checkout-back" onClick={() => setPortal(false)}>← Voltar ao site</button>
   </section></main>
 }
 
 function App() {
+  useEffect(() => {
+    const sync = () => {
+      const page = location.pathname.split('/')[1]
+      setPortal(['minha-conta','recarregar'].includes(page))
+      setLegalPage(page === 'baixar' ? 'atualizacoes' : ['tutorial','atualizacoes',...Object.keys(legalContent)].includes(page) ? page : '')
+    }
+    window.addEventListener('popstate', sync)
+    return () => window.removeEventListener('popstate', sync)
+  }, [])
   const initialPage = location.pathname.replace(/^\/|\/$/g, '')
-  const [portal, setPortal] = useState(location.pathname.startsWith('/minha-conta'))
-  const [legalPage, setLegalPage] = useState(['tutorial', 'atualizacoes'].includes(initialPage) || Object.prototype.hasOwnProperty.call(legalContent, initialPage) ? initialPage : '')
+  const [portal, setPortal] = useState(['minha-conta','recarregar'].includes(initialPage))
+  const [legalPage, setLegalPage] = useState(initialPage === 'baixar' ? 'atualizacoes' : ['tutorial', 'atualizacoes'].includes(initialPage) || Object.prototype.hasOwnProperty.call(legalContent, initialPage) ? initialPage : '')
   const [selectedPlan, setSelectedPlan] = useState(null)
   const officialPlans = useOfficialPlans()
   useEffect(() => { const ticket = new URLSearchParams(location.search).get('handoff'); if (!ticket) return; siteAccount('consume_handoff', { ticket }).then(result => { sessionStorage.setItem('mytv_site_token', result.token); setPortal(true); history.replaceState({}, '', '/minha-conta') }).catch(() => history.replaceState({}, '', '/')) }, [])
