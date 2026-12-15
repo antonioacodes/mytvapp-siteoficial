@@ -8,7 +8,7 @@ export default defineConfig({
     name: 'mytv-static-routes',
     apply: 'build',
     writeBundle({ dir }) {
-      for (const route of ['atualizacoes', 'baixar', 'minha-conta', 'recarregar', 'tutorial', 'suporte', 'termos', 'privacidade']) {
+      for (const route of ['teste','atualizacoes', 'baixar', 'minha-conta', 'recarregar', 'tutorial', 'suporte', 'termos', 'privacidade']) {
         mkdirSync(join(dir, route), { recursive: true })
         copyFileSync(join(dir, 'index.html'), join(dir, route, 'index.html'))
       }

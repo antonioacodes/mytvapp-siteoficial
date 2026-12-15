@@ -99,3 +99,16 @@
   .member dl {grid-template-columns:1fr}
   .member .subscription {padding:20px}
 }
+
+.wizard .choices{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch;margin:22px 0 36px}
+.wizard .choices>button,.wizard .choices>div{flex:1 1 180px;border-radius:16px;border:1px solid var(--line);padding:24px;background:#111926;color:white;text-align:left;font:inherit;font-weight:600}
+.wizard .choices>div {background:#080f1a;font-weight:400}
+.wizard .choices>button:hover,.wizard .choices>button[aria-pressed=true]{border-color:var(--cyan);background:#102d3b;color:var(--cyan)}
+.wizard .choices svg{display:block;width:34px;height:34px;margin-bottom:16px}
+.wizard .choices strong{font-size:28px;letter-spacing:.06em;color:var(--cyan);user-select:all}
+.wizard a.primary{display:inline-block;text-decoration:none;margin:6px 8px 6px 0}
+.wizard .choices>a{align-self:center}
+.wizard form{max-width:540px;margin:auto}
+.wizard form p{margin:0;font-size:15px}
+.wizard form [role=alert]{color:#ffa79c}
+.wizard input{min-width:0;width:100%}

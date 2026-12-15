@@ -132,24 +132,121 @@ function Updates() {
   </main>
 }
 
+const openWatch = async (event) => { const token = localStorage.getItem('mytv_site_token'); if (!token) return; event.preventDefault(); try { const handoff = await siteAccount('create_handoff', { target: 'watch' }, token); location.assign(`https://watch.mytvapp.com.br/?handoff=${encodeURIComponent(handoff.ticket)}`) } catch { location.assign('https://watch.mytvapp.com.br') } }
+
+function WhatsApp() {
+  return <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" style={{verticalAlign:'middle',marginRight:6}}>
+    <path fill="none" stroke="currentColor" strokeWidth="1.8" d="M3 21l1.3-4.6a9.5 9.5 0 1 1 3.5 3.5Z"/>
+    <path fill="currentColor" d="M8 6.8q-2 1.4-.8 4.2 2.5 5 7.9 6 2.7.2 2.9-2.6l-3-1.6-1.5 1.5q-2.8-1.2-3.9-3.8L11 9 9.8 6.6Z"/>
+  </svg>
+}
+
 function Tutorial() {
-  return <main className="guide">
-    <p className="eyebrow">GUIA MYTV</p><h1>Como começar</h1>
-    <section className="release"><h2>Instalar na TV com Android</h2><ol>
-      <li>Abra <a href="/atualizacoes">Atualizações</a> e localize a versão marcada como “Mais recente”.</li>
-      <li>Na TV, abra o Downloader, digite o código dessa versão e confirme. Se a versão estiver sem código, use o botão “Baixar APK” no navegador do aparelho.</li>
-      <li>Quando o download terminar, abra o arquivo e selecione Instalar. Se o Android pedir permissão, permita a instalação apenas para o aplicativo usado e desative essa permissão depois.</li>
-      <li>Abra a MyTV. Em Configurações, procure o ID da TV. Ele identifica a conta que você vai recarregar.</li>
-    </ol></section>
-    <section className="release"><h2>Entrar e recarregar</h2><ol>
-      <li>Acesse <a href="/minha-conta">Minha conta</a>. Digite o ID da TV e continue ou informe o e-mail e a senha. Se for o primeiro acesso, preencha os dados solicitados.</li>
-      <li>Escolha o plano e confira o valor. Informe o CPF do pagador e selecione Gerar PIX.</li>
-      <li>No aplicativo do banco, leia o QR Code ou use o PIX Copia e Cola. Confira os dados antes de confirmar e volte à página da MyTV para acompanhar a liberação.</li>
-    </ol></section>
-    <section className="release"><h2>Assistir pelo navegador</h2>
-      <p>Abra o <a href="https://watch.mytvapp.com.br">MyTV Watch</a>, entre com sua conta e escolha TV ao vivo, Esportes, Filmes ou Séries.</p>
-      <p>Se precisar de ajuda, confira a <a href="/suporte">Central de suporte</a>. Tenha em mãos o modelo do dispositivo e a versão do app.</p>
-    </section>
+  const devices = [
+    ['tv','Televisão',['Android TV','Smart TV com suporte a APK']],
+    ['computer','Computador',['Windows','macOS','Linux']],
+    ['phone','Telefone',['Android','iOS']]
+  ]
+  const [device, select] = useState(null)
+  const [os, choose] = useState('')
+  const [release, setRelease] = useState(null)
+  useEffect(() => {
+    if (device?.[0] !== 'tv') return
+    const ctrl = new AbortController()
+    fetch(API_BASE + '/site_updates.php',{signal:ctrl.signal,cache:'no-store'})
+      .then(r => r.json()).then(data => setRelease(data.updates?.[0] || {}))
+      .catch(() => { if (!ctrl.signal.aborted) setRelease({}) })
+    return () => ctrl.abort()
+  },[device])
+  return <main className="guide wizard">
+    <p className="eyebrow">TUTORIAL MYTV</p><h1>Onde você vai assistir?</h1>
+    <div className="choices">{devices.map(item => <button key={item[0]} aria-pressed={device?.[0]===item[0]} onClick={() => {select(item); choose('')}}>
+      <DeviceIcon type={item[0]} />{item[1]}</button>)}</div>
+    {device && <><h2>Qual é o sistema do aparelho?</h2>
+      <div className="choices">{device[2].map(label => <button key={label} aria-pressed={os===label} onClick={() => choose(label)}>{label}</button>)}</div></>}
+    {os && <section className="release" aria-live="polite"><p className="eyebrow">{os}</p>
+      {device[0]==='tv' ? <>
+        <h2>Instale a MyTV na televisão</h2>
+        <p>Confira se a TV aceita aplicativos Android em formato APK. Escolha uma das opções abaixo.</p>
+        <div className="choices"><div><b>Pelo Downloader</b><p>Abra o Downloader na TV, digite o código e confirme.</p>
+          <strong>{release ? release.downloader_code || 'Código indisponível' : 'Buscando código…'}</strong></div>
+          <div><b>Pelo site</b><p>Abra esta página no navegador da TV.</p>
+          {/^https?:\/\//i.test(release?.link_download) ? <a className="primary" href={release.link_download}>Baixar APK {release.versao}</a> : <a href="/baixar/">Ver download</a>}</div></div>
+        <ol><li>Abra o APK baixado. Se o Android solicitar, permita a instalação pelo navegador ou Downloader. Selecione Instalar e desative a permissão depois.</li>
+        <li>Abra a MyTV na TV. No primeiro acesso, o app gera um ID. Anote o número em Configurações.</li>
+        <li>Nos outros dispositivos, abra o Watch com esse mesmo ID. Complete o cadastro ou informe a senha quando solicitado.</li></ol>
+      </> : <>
+        <h2>Assista pelo navegador</h2>
+        <ol><li>Abra o Watch em {os}. Se já tiver o ID da televisão, entre com ele ou com o e-mail cadastrado.</li>
+        <li>Para começar do zero, escolha “Criar ID grátis”. Informe nome completo, e-mail, telefone, CPF e senha.</li>
+        <li>Digite o código recebido por e-mail. Seu ID será exibido e o teste de 24 horas começará na confirmação.</li>
+        <li>Depois do teste, acesse Minha conta para escolher o plano e recarregar por PIX.</li></ol>
+      </>}
+      <div className="choices"><a className="primary" href="https://watch.mytvapp.com.br" onClick={openWatch}>Acessar o Watch →</a>
+      {device[0]!=='tv' && <a href="/teste/">Criar ID grátis</a>}<a href="/minha-conta/#recarregar">Recarregar</a></div>
+    </section>}
+  </main>
+}
+
+function validCpf(value) {
+  const digits = value.replace(/\D/g,'')
+  if (digits.length !== 11 || new Set(digits).size === 1) return false
+  return [9,10].every(n => {
+    const sum = [...digits.slice(0,n)].reduce((s,d,i) => s+Number(d)*(n+1-i),0)
+    return (sum*10%11)%10 === Number(digits[n])
+  })
+}
+
+function Trial() {
+  const [data,setData] = useState({name:'',email:'',phone:'',cpf:'',password:''})
+  const [challenge,setChallenge] = useState('')
+  const [code,setCode] = useState('')
+  const [id,setId] = useState('')
+  const [busy,setBusy] = useState(false)
+  const [error,setError] = useState('')
+  const submit = async event => {
+    event.preventDefault()
+    if (busy) return
+    setBusy(true); setError('')
+    try {
+      const name = data.name.trim().replace(/\s+/g,' ').replace(/(^| )\p{L}/gu,s=>s.toLocaleUpperCase('pt-BR'))
+      if (!/^\p{Lu}\p{L}+(?: \p{Lu}\p{L}*)+$/u.test(name)) throw Error('Informe nome e sobrenome usando apenas letras e espaços.')
+      if (!validCpf(data.cpf)) throw Error('Confira os números do CPF.')
+      if (!/^(55)?[1-9]\d[2-9]\d{7,8}$/.test(data.phone.replace(/\D/g,''))) throw Error('Informe o telefone com DDD.')
+      let device = localStorage.getItem('mytv_trial_device')
+      if (!device) {
+        device = Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('')
+        localStorage.setItem('mytv_trial_device',device)
+      }
+      const result = await siteAccount(challenge ? 'trial_verify' : 'trial_send',{...data,name,device,challenge,code})
+      if (!challenge) setChallenge(result.challenge)
+      else {
+        localStorage.setItem('mytv_site_token',result.token)
+        setData({}); setId(result.id)
+      }
+    } catch (e) { setError(e.message) } finally { setBusy(false) }
+  }
+  return <main className="guide wizard"><p className="eyebrow">MYTV WATCH</p>
+    {id ? <section className="release"><h1>Seu ID é {id}</h1><p>Guarde esse número. Seu teste de 24 horas já começou.</p>
+      <a className="primary" href="https://watch.mytvapp.com.br" onClick={openWatch}>Assistir agora →</a> <a href="/minha-conta/">Minha conta</a></section> :
+    <form className="checkout-card" onSubmit={submit}>
+      <h2>{challenge ? 'Confirme seu e-mail' : 'Criar ID grátis'}</h2>
+      {challenge ? <>
+        <label>Digite o código enviado para {data.email}. Ele vale por 10 minutos.
+          <input required inputMode="numeric" pattern="[0-9]{6}" autoComplete="one-time-code" maxLength={6} value={code} onChange={e=>setCode(e.target.value)} /></label>
+        <button type="button" className="link-action" disabled={busy} onClick={()=>{setChallenge('');setCode('');setError('')}}>Editar dados ou solicitar novo código</button>
+      </> : <>
+        <p>Um teste de 24 horas por pessoa, navegador e rede. Usamos identificadores protegidos do CPF, IP e navegador para evitar testes repetidos. <a href="/privacidade/" target="_blank" rel="noreferrer">Privacidade</a></p>
+        {Object.entries({name:'Nome completo',email:'E-mail',phone:'Telefone com DDD',cpf:'CPF',password:'Senha de pelo menos 8 caracteres'}).map(([key,label])=>
+          <label key={key}>{label}<input required disabled={busy} type={({phone:'tel',email:'email',password:'password'})[key]||'text'}
+            minLength={key==='password'?8:undefined} maxLength={key==='password'?72:190}
+            autoComplete={key==='password'?'new-password':key==='phone'?'tel':key==='cpf'?'off':key}
+            value={data[key]} onChange={e=>setData({...data,[key]:key==='cpf'?e.target.value.replace(/\D/g,'').slice(0,11):e.target.value})}/></label>)}
+      </>}
+      {error && <p role="alert">{error}</p>}
+      <button className="primary" disabled={busy}>{busy?'Aguarde…':challenge?'Confirmar e criar ID':'Enviar código por e-mail'}</button>
+      <a href="/minha-conta/">Já tenho uma conta</a>
+    </form>}
   </main>
 }
 
@@ -160,7 +257,7 @@ function Brand() {
 }
 
 function Header({ portal, setPortal }) {
-  const openWatch = async (event) => { const token = sessionStorage.getItem('mytv_site_token'); if (!token) return; event.preventDefault(); try { const handoff = await siteAccount('create_handoff', { target: 'watch' }, token); location.assign(`https://watch.mytvapp.com.br/?handoff=${encodeURIComponent(handoff.ticket)}`) } catch { location.assign('https://watch.mytvapp.com.br') } }
+
   return <header className="topbar"><Brand /><nav aria-label="Principal">
     <a href="/#recursos">Recursos</a><a href="/#esportes">Esportes</a><a href="/#planos">Planos</a>
     <a href="/tutorial">Tutorial</a><a href="/baixar/">Baixar</a><a href="/minha-conta/#recarregar">Recarregar</a>
@@ -192,7 +289,7 @@ function WatchAccess() {
       <section><h3><DeviceIcon type="tv" />TV</h3><div><span><DeviceIcon type="tv" small />TV Android</span><span><DeviceIcon type="tv" small />TV Smart</span><span><DeviceIcon type="tv" small />TV Box</span></div></section>
       <section><h3><DeviceIcon type="phone" />Celular</h3><div><span>🤖 Android</span><span> iPhone / iPad</span></div></section>
       <section><h3><DeviceIcon type="computer" />Computador</h3><div><span>⊞ Windows</span><span> macOS</span><span>♧ Linux</span></div></section>
-    </div></div><div className="watch-access-action"><a className="watch-primary" href="https://watch.mytvapp.com.br">Assistir no Watch</a><p>{hint}</p></div></div>
+    </div></div><div className="watch-access-action"><a className="watch-primary" href="https://watch.mytvapp.com.br" onClick={openWatch}>Assistir no Watch</a><p>{hint}</p></div></div>
 }
 
 function LiveMock() {
@@ -343,13 +440,13 @@ function ChannelWall() {
 
 const legalContent = {
   termos: { eyebrow: 'TERMOS DE USO', title: 'Tudo claro para você assistir com tranquilidade.', intro: 'Estes termos explicam como usar a MyTV e manter a sua conta segura.', sections: [['Uso da conta', 'A conta é pessoal. Mantenha seu ID e sua senha protegidos e não compartilhe o acesso com terceiros.'], ['Assinaturas e pagamentos', 'A ativação ou renovação ocorre após a confirmação do pagamento. Planos, valores e prazos exibidos na área de assinatura são os válidos no momento da compra.'], ['Disponibilidade', 'A programação e o catálogo podem variar de acordo com disponibilidade técnica, regional e atualizações das fontes de conteúdo.'], ['Suporte', 'Caso precise de ajuda, use os canais oficiais de suporte informados nesta página.']] },
-  privacidade: { eyebrow: 'PRIVACIDADE', title: 'Seus dados tratados com responsabilidade.', intro: 'A MyTV utiliza somente as informações necessárias para manter sua conta, atendimento e pagamento.', sections: [['Dados que usamos', 'Podemos tratar nome, e-mail, telefone, identificador do dispositivo e dados de assinatura para oferecer acesso e suporte.'], ['Segurança', 'Aplicamos controles de acesso e medidas técnicas para proteger informações da conta. Nunca peça nem compartilhe sua senha em canais não oficiais.'], ['Comunicações', 'Podemos enviar mensagens essenciais sobre sua conta, pagamentos e atendimento.'], ['Seus direitos', 'Você pode solicitar atualização dos seus dados pelos canais oficiais de suporte.']] },
+  privacidade: { eyebrow: 'PRIVACIDADE', title: 'Seus dados tratados com responsabilidade.', intro: 'A MyTV utiliza somente as informações necessárias para manter sua conta, atendimento e pagamento.', sections: [['Teste grátis', 'Para limitar o teste a uma utilização, registramos identificadores protegidos do CPF, e-mail, telefone, IP público, navegador e dispositivo. O CPF do teste é validado por cálculo local. Os registros de tentativas pendentes são removidos após 24 horas na próxima solicitação. Os identificadores de testes ativados ficam registrados para evitar repetição. O Resend processa o e-mail de confirmação.'], ['Dados que usamos', 'Podemos tratar nome, e-mail, telefone, identificador do dispositivo e dados de assinatura para oferecer acesso e suporte.'], ['Segurança', 'Aplicamos controles de acesso e medidas técnicas para proteger informações da conta. Nunca peça nem compartilhe sua senha em canais não oficiais.'], ['Comunicações', 'Podemos enviar mensagens essenciais sobre sua conta, pagamentos e atendimento.'], ['Seus direitos', 'Você pode solicitar atualização dos seus dados pelos canais oficiais de suporte.']] },
   suporte: { eyebrow: 'SUPORTE MYTV', title: 'Estamos aqui para ajudar.', intro: 'Confira os passos rápidos antes de falar com a equipe.', sections: [['Acesso à conta', 'Tenha em mãos o ID exibido no aplicativo. Pelo portal você pode criar a senha, completar seus dados e renovar o plano.'], ['Problemas para assistir', 'Verifique a conexão, reinicie o aplicativo e tente novamente. Se persistir, informe o canal ou título, horário e seu ID ao suporte.'], ['Pagamentos', 'Após a confirmação do PIX, a assinatura é atualizada automaticamente. Guarde o comprovante até a liberação.'], ['Atendimento', 'Use o canal de suporte informado pelo seu revendedor ou pela equipe MyTV.']] }
 }
 
 function SiteFooter({ onOpenPage }) {
   const open = (page) => (event) => { event.preventDefault(); onOpenPage(page) }
-  return <footer className="site-footer"><div className="footer-brand"><Brand /><p>TV ao vivo, filmes, séries e esportes em uma experiência feita para você.</p><a className="footer-watch" href="https://watch.mytvapp.com.br">▶ Assistir no Watch</a></div><div><h3>MyTV</h3><a href="/#recursos">Recursos</a><a href="/#esportes">Esportes</a><a href="/#planos">Planos</a><a href="/atualizacoes">Atualizações</a></div><div><h3>Atendimento</h3><a href="/suporte" onClick={open('suporte')}>Suporte</a><a href="https://wa.me/5518981986749">WhatsApp</a><a href="/minha-conta">Minha conta</a><a href="/tutorial">Tutorial</a></div><div><h3>Legal</h3><a href="/termos" onClick={open('termos')}>Termos de uso</a><a href="/privacidade" onClick={open('privacidade')}>Privacidade</a></div><div className="footer-bottom"><p>© {new Date().getFullYear()} MyTV. Todos os direitos reservados.</p><p><a href="#root">Voltar ao topo ↑</a></p></div></footer>
+  return <footer className="site-footer"><div className="footer-brand"><Brand /><p>TV ao vivo, filmes, séries e esportes em uma experiência feita para você.</p><a className="footer-watch" href="https://watch.mytvapp.com.br" onClick={openWatch}>▶ Assistir no Watch</a></div><div><h3>MyTV</h3><a href="/#recursos">Recursos</a><a href="/#esportes">Esportes</a><a href="/#planos">Planos</a><a href="/atualizacoes">Atualizações</a></div><div><h3>Atendimento</h3><a href="/suporte" onClick={open('suporte')}>Suporte</a><a href="https://wa.me/5518981986749"><WhatsApp />WhatsApp</a><a href="/minha-conta">Minha conta</a><a href="/tutorial">Tutorial</a></div><div><h3>Legal</h3><a href="/termos" onClick={open('termos')}>Termos de uso</a><a href="/privacidade" onClick={open('privacidade')}>Privacidade</a></div><div className="footer-bottom"><p>© {new Date().getFullYear()} MyTV. Todos os direitos reservados.</p><p><a href="#root">Voltar ao topo ↑</a></p></div></footer>
 }
 
 function LegalPage({ page, onBack }) {
@@ -370,7 +467,7 @@ function Landing({ setPortal, officialPlans, onChoosePlan, onOpenPage }) {
     return () => window.removeEventListener('hashchange', showSection)
   }, [])
   if (browse) return <><BrowsePage kind={browse} onBack={() => setBrowse('')} officialPlans={officialPlans} /><SiteFooter onOpenPage={onOpenPage} /></>
-  return <><section className="hero"><div className="hero-copy"><p className="eyebrow">MYTV · DO SEU JEITO</p><h1>Uma TV completa.<br /><em>Uma experiência só sua.</em></h1><p className="lead">Canais ao vivo, filmes, séries e esportes em uma experiência rápida, elegante e feita para a sua TV.</p><div className="hero-actions"><button className="primary" onClick={() => document.querySelector('#planos').scrollIntoView({ behavior: 'smooth' })}>Começar agora <span>→</span></button><a className="watch-hero" href="https://watch.mytvapp.com.br">▶ Assistir</a><button className="text-button" onClick={() => document.querySelector('#recursos').scrollIntoView({ behavior: 'smooth' })}>Conheça a MyTV <span>↓</span></button></div><WatchAccess /><div className="trust"><span>✦</span><p><b>Feito para TV</b><small>Experiência pensada para o controle remoto.</small></p></div></div><div className="hero-visual"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><LiveMock /></div></section>
+  return <><section className="hero"><div className="hero-copy"><p className="eyebrow">MYTV · DO SEU JEITO</p><h1>Uma TV completa.<br /><em>Uma experiência só sua.</em></h1><p className="lead">Canais ao vivo, filmes, séries e esportes em uma experiência rápida, elegante e feita para a sua TV.</p><div className="hero-actions"><button className="primary" onClick={() => location.assign('/tutorial/')}>Começar agora <span>→</span></button><a className="watch-hero" href="https://watch.mytvapp.com.br" onClick={openWatch}>▶ Assistir</a><button className="text-button" onClick={() => document.querySelector('#recursos').scrollIntoView({ behavior: 'smooth' })}>Conheça a MyTV <span>↓</span></button></div><WatchAccess /><div className="trust"><span>✦</span><p><b>Feito para TV</b><small>Experiência pensada para o controle remoto.</small></p></div></div><div className="hero-visual"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><LiveMock /></div></section>
   <section id="recursos" className="features section"><div className="section-heading"><p className="eyebrow">TUDO EM UM SÓ LUGAR</p><h2>Mais conteúdo.<br />Menos complicação.</h2><p>A MyTV organiza tudo que você gosta em uma navegação simples e rápida.</p></div><FeatureCards onOpen={kind => { history.replaceState({}, '', '/'); setBrowse(kind) }} /></section>
   <ChannelWall />
   <SportsAgenda />
@@ -408,7 +505,7 @@ function AccountPanel({ account, step, navigate, logout, children }) {
     return <Tag key={key} href={Tag === 'a' ? key : undefined}
       onClick={Tag === 'a' ? undefined : key === 'help' ? support : () => navigate(key)}
       aria-current={!card && key === step ? 'page' : undefined}>
-      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={path}/></svg>
+      {key === "help" ? <WhatsApp /> : <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={path}/></svg>}
       {label}
     </Tag>
   }
@@ -419,7 +516,7 @@ function AccountPanel({ account, step, navigate, logout, children }) {
     </aside>
     <div className="member-body">
       {banner && <div className="help-strip"><div><b>Precisa de ajuda?</b><small>Fale com a equipe MyTV pelo WhatsApp.</small></div>
-        <button onClick={support}>Falar no WhatsApp</button><button aria-label="Dispensar aviso" onClick={() => setBanner(false)}>×</button>
+        <button onClick={support}><WhatsApp />Falar no WhatsApp</button><button aria-label="Dispensar aviso" onClick={() => setBanner(false)}>×</button>
       </div>}
       {step === 'dashboard' && <>
         <h1>Olá, {name.split(' ')[0]}!</h1><p>Confira seu acesso e gerencie sua assinatura.</p>
@@ -438,7 +535,7 @@ function AccountPanel({ account, step, navigate, logout, children }) {
       <h2 id="help-title">Suporte MyTV</h2><p>+55 18 98198-6749</p>
       <label>Como podemos ajudar?<textarea maxLength={600} value={message} onChange={e => setMessage(e.target.value)} placeholder="Descreva sua dúvida" /></label>
       <p>O WhatsApp abrirá com seu ID MyTV e a mensagem para você revisar e enviar.</p>
-      <button className="primary" disabled={!message.trim()} onClick={() => window.open('https://wa.me/5518981986749?text=' + encodeURIComponent('Olá, meu ID MyTV é ' + account.id + '. ' + message.trim()), '_blank', 'noopener,noreferrer')}>Abrir WhatsApp</button>
+      <button className="primary" disabled={!message.trim()} onClick={() => window.open('https://wa.me/5518981986749?text=' + encodeURIComponent('Olá, meu ID MyTV é ' + account.id + '. ' + message.trim()), '_blank', 'noopener,noreferrer')}><WhatsApp />Abrir WhatsApp</button>
       <button className="outline" onClick={() => dialog.current.close()}>Fechar</button>
     </dialog>
   </main>
@@ -451,7 +548,7 @@ function Portal({ setPortal, officialPlans, selectedPlan, onChoosePlan }) {
   const [profile, setProfile] = useState({ name: '', email: '', phone: '', password: '' })
   const [newProfile, setNewProfile] = useState({ name: '', email: '', phone: '', cpf: '', password: '' })
   const [cpf, setCpf] = useState('')
-  const [token, setToken] = useState(() => sessionStorage.getItem('mytv_site_token') || '')
+  const [token, setToken] = useState(() => localStorage.getItem('mytv_site_token') || '')
   const [account, setAccount] = useState(null)
   const [payment, setPayment] = useState(null)
   const [error, setError] = useState('')
@@ -459,7 +556,7 @@ function Portal({ setPortal, officialPlans, selectedPlan, onChoosePlan }) {
   const plan = selectedPlan || officialPlans.find(item => item.featured) || officialPlans[0]
 
   const run = async (task) => { setLoading(true); setError(''); try { await task() } catch (err) { setError(err.message) } finally { setLoading(false) } }
-  const saveToken = (value) => { sessionStorage.setItem('mytv_site_token', value); setToken(value) }
+  const saveToken = (value) => { localStorage.setItem('mytv_site_token', value); setToken(value) }
   const continueAfterAuth = async (value) => {
     saveToken(value)
     const response = await siteAccount('me', {}, value)
@@ -558,7 +655,7 @@ function Portal({ setPortal, officialPlans, selectedPlan, onChoosePlan }) {
   </>
   if (account) return <AccountPanel account={account} step={step}
     navigate={next => { setStep(next); setError(''); history.replaceState({}, '', '/minha-conta/' + (next === 'plans' ? '#recarregar' : '')) }}
-    logout={() => { sessionStorage.removeItem('mytv_site_token'); location.replace('/minha-conta/') }}>
+    logout={() => { localStorage.removeItem('mytv_site_token'); location.replace('/minha-conta/') }}>
     {content}
   </AccountPanel>
   return <main className="checkout-page"><section className="checkout-shell"><Brand />{content}
@@ -571,21 +668,21 @@ function App() {
     const sync = () => {
       const page = location.pathname.split('/')[1]
       setPortal(['minha-conta','recarregar'].includes(page))
-      setLegalPage(page === 'baixar' ? 'atualizacoes' : ['tutorial','atualizacoes',...Object.keys(legalContent)].includes(page) ? page : '')
+      setLegalPage(page === 'baixar' ? 'atualizacoes' : ['teste','tutorial','atualizacoes',...Object.keys(legalContent)].includes(page) ? page : '')
     }
     window.addEventListener('popstate', sync)
     return () => window.removeEventListener('popstate', sync)
   }, [])
   const initialPage = location.pathname.replace(/^\/|\/$/g, '')
-  const [portal, setPortal] = useState(['minha-conta','recarregar'].includes(initialPage))
-  const [legalPage, setLegalPage] = useState(initialPage === 'baixar' ? 'atualizacoes' : ['tutorial', 'atualizacoes'].includes(initialPage) || Object.prototype.hasOwnProperty.call(legalContent, initialPage) ? initialPage : '')
+  const [portal, setPortal] = useState(!new URLSearchParams(location.search).has('handoff') && ['minha-conta','recarregar'].includes(initialPage))
+  const [legalPage, setLegalPage] = useState(initialPage === 'baixar' ? 'atualizacoes' : ['teste','tutorial', 'atualizacoes'].includes(initialPage) || Object.prototype.hasOwnProperty.call(legalContent, initialPage) ? initialPage : '')
   const [selectedPlan, setSelectedPlan] = useState(null)
   const officialPlans = useOfficialPlans()
-  useEffect(() => { const ticket = new URLSearchParams(location.search).get('handoff'); if (!ticket) return; siteAccount('consume_handoff', { ticket }).then(result => { sessionStorage.setItem('mytv_site_token', result.token); setPortal(true); history.replaceState({}, '', '/minha-conta') }).catch(() => history.replaceState({}, '', '/')) }, [])
+  useEffect(() => { const ticket = new URLSearchParams(location.search).get('handoff'); if (!ticket) return; siteAccount('consume_handoff', { ticket }).then(result => { localStorage.setItem('mytv_site_token', result.token); location.replace('/minha-conta/') }).catch(() => history.replaceState({}, '', '/')) }, [])
   const choosePlan = (plan) => { setSelectedPlan(plan); setPortal(true); setLegalPage(''); history.pushState({}, '', '/minha-conta'); window.scrollTo(0, 0) }
   const openLegalPage = (page) => { setPortal(false); setLegalPage(page); history.pushState({}, '', `/${page}`); window.scrollTo(0, 0) }
   const closeLegalPage = () => { setLegalPage(''); history.pushState({}, '', '/'); window.scrollTo(0, 0) }
   const togglePortal = (value) => { setPortal(value); setLegalPage(''); history.pushState({}, '', value ? '/minha-conta' : '/'); window.scrollTo(0, 0) }
-  return <BrandingProvider><Header portal={portal} setPortal={togglePortal} />{portal ? <Portal setPortal={togglePortal} officialPlans={officialPlans} selectedPlan={selectedPlan} onChoosePlan={choosePlan} /> : legalPage ? <>{legalPage === "atualizacoes" ? <Updates /> : legalPage === "tutorial" ? <Tutorial /> : <LegalPage page={legalPage} onBack={closeLegalPage} />}<SiteFooter onOpenPage={openLegalPage} /></> : <Landing setPortal={togglePortal} officialPlans={officialPlans} onChoosePlan={choosePlan} onOpenPage={openLegalPage} />}</BrandingProvider>
+  return <BrandingProvider><Header portal={portal} setPortal={togglePortal} />{portal ? <Portal setPortal={togglePortal} officialPlans={officialPlans} selectedPlan={selectedPlan} onChoosePlan={choosePlan} /> : legalPage ? <>{legalPage === "teste" ? <Trial /> : legalPage === "atualizacoes" ? <Updates /> : legalPage === "tutorial" ? <Tutorial /> : <LegalPage page={legalPage} onBack={closeLegalPage} />}<SiteFooter onOpenPage={openLegalPage} /></> : <Landing setPortal={togglePortal} officialPlans={officialPlans} onChoosePlan={choosePlan} onOpenPage={openLegalPage} />}</BrandingProvider>
 }
 createRoot(document.getElementById('root')).render(<App />)
