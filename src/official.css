@@ -1,0 +1,58 @@
+.site-footer {
+  margin-top: 64px;
+  align-items: start;
+  gap: 44px 32px;
+  grid-template-columns: minmax(235px, 2fr) repeat(3, minmax(128px, 1fr));
+}
+.site-footer > div:not(.footer-bottom) {display:grid; align-content:start; gap:13px; min-width:0}
+.site-footer :is(h3,a,p) {margin:0}
+.site-footer h3 {margin-bottom:5px;color:#f5f9ff}
+.site-footer .footer-brand img {width:96px; height:auto}
+.site-footer .footer-bottom {align-items:center; flex-wrap:wrap; color:#95a2b6}
+.site-footer .footer-bottom a {font-size:12px}
+.site-footer a:focus-visible,.topbar a:focus-visible {outline:2px solid var(--cyan);outline-offset:4px}
+.topbar nav {display:flex;gap:clamp(12px,2vw,28px)}
+.topbar nav a:hover,.topbar nav a:last-child {color:var(--cyan)}
+.topbar nav a {font-weight:600}
+.channel-tile:empty,.public-channel:empty {display:none}
+.channel-track {padding-right:12px}
+.sport-filters {flex-wrap:wrap;gap:12px}
+.sport-filters button {
+  display:inline-flex;align-items:center;gap:10px;padding:14px 18px;
+  background:#101623;border-radius:14px;font-size:14px;
+}
+.sport-filters button svg {color:var(--cyan)}
+.sport-filters button:is(:hover,:focus-visible) {border-color:var(--cyan)}
+.sport-filters button.active {background:#113542;border-color:var(--cyan);color:white}
+.guide {max-width:930px;margin:auto;padding:clamp(36px,6vw,80px) 22px 0;overflow-wrap:anywhere}
+.guide h1 {font-size:clamp(34px,5vw,62px);margin:12px 0 36px}
+.guide h2 {font-size:clamp(21px,3vw,30px);letter-spacing:-.035em;margin:16px 0}
+.guide p:not(.eyebrow),.guide li {line-height:1.7;color:#bdc8da;white-space:pre-line}
+.guide a:not(.primary) {color:var(--cyan)}
+.release {border:1px solid var(--line);border-radius:22px;padding:clamp(19px,4vw,36px);margin-bottom:22px;background:#101420}
+.release:first-of-type {border-color:#306777;background:linear-gradient(125deg,#0d2935,#101420 72%)}
+.release-meta,.download-row {display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:#b9c8db;font-size:14px}
+.release-meta strong {background:#143e48;border-radius:8px;padding:6px 10px;color:#62e6ff}
+.download-row {margin-top:24px;padding-top:20px;border-top:1px solid var(--line);gap:24px}
+.download-row a {text-decoration:none;display:inline-flex;align-items:center}
+.download-row b {color:white;user-select:all;margin-left:6px}
+.guide li+li {margin-top:10px}
+.guide ol {padding-left:22px}
+.guide li::marker {color:var(--cyan);font-weight:bold}
+@media(max-width:1030px){
+  .topbar {flex-wrap:wrap;height:auto;gap:14px;padding-block:16px}
+  .topbar nav {order:3;width:100%;justify-content:center;flex-wrap:wrap;gap:14px 20px}
+}
+@media(max-width:800px){
+  .site-footer {grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 16px;padding:38px 20px 24px}
+  .site-footer .footer-brand {grid-column:1/-1}
+}
+@media(max-width:580px){
+  .site-footer {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .topbar nav {display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:12px 0}
+  .topbar nav a {font-size:13px;padding:4px 0}
+  .topbar-actions {gap:6px}
+  .topbar-actions :is(a,button) {font-size:12px;padding:9px}
+  .sport-filters {gap:8px}
+  .sport-filters button {padding:11px;gap:7px;font-size:13px}
+}

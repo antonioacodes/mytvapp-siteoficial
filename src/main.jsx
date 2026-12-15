@@ -6,6 +6,7 @@ import './channel-wall.css'
 import './catalog.css'
 import './watch-access.css'
 import './site-polish.css'
+import './official.css'
 
 function FeatureIcon({ type }) {
   if (type === 'live') return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M8 21h8M12 17v4" /></svg>
@@ -66,20 +67,89 @@ function BrandingProvider({ children }) {
 }
 
 function useBranding() { return useContext(BrandingContext) }
-const fallbackEvents = [
-  { id: 'demo-1', leagueName: 'Futebol', sportCategory: 'Futebol', homeTeam: 'Partida em destaque', awayTeam: 'Ao vivo', timeStr: '19:30', isLive: true, broadcastChannel: 'MyTV' },
-  { id: 'demo-2', leagueName: 'Agenda MyTV', sportCategory: 'Outros', homeTeam: 'Mais esportes', awayTeam: 'Hoje', timeStr: '21:00', isLive: false, broadcastChannel: 'MyTV' }
+function ChannelLogo({ channel }) {
+  const [failed, setFailed] = useState(false)
+  if (failed || !channel.poster?.trim()) return null
+  try {
+    const url = new URL(channel.poster, API_BASE + '/')
+    if (!['http:', 'https:'].includes(url.protocol)) return null
+    return <img src={url.href} alt={channel.name} onError={() => setFailed(true)} />
+  } catch { return null }
+}
+
+function publicLabel(value) {
+  const name = String(value || '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').trim()
+  return /up[\s_-]*tv|rd\s*canais|rei\s*dos\s*canais|embed|provedor|fonte|https?:|\.m3u8|stream/iu.test(name) ? '' : name
+}
+
+const icons = [
+  [/todos/i, 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
+  [/americano|rugby/i, 'M3 21Q1 1 21 3Q23 23 3 21ZM8 16l8-8m-6 2 4 4m-2-6 4 4m-8 0 4 4'],
+  [/fut|soccer/i, 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20ZM12 7l5 4-2 5H9l-2-5ZM12 2v5m5 4 4-2m-6 7 3 4m-9-4-3 4m1-9L3 9'],
+  [/basq|nba/i, 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20ZM2 12h20M12 2v20M6 4q6 8 0 16M18 4q-6 8 0 16'],
+  [/v[oô]lei/i, 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20ZM12 12Q8 7 12 2M12 12q7 0 9 4M12 12q-3 6-8 6M6 4q-2 6 3 11m5-9q4 0 8 5M8 21q6-2 8-7'],
+  [/t[eê]nis/i, 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20ZM2 12Q12 12 12 2M12 22Q12 12 22 12'],
+  [/mma|ufc|box|luta/i, 'M7 17l-3-5V7a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v4l-2 6ZM7 17v5h10v-5M19 9h-4a3 3 0 0 0-3 3v1M9 3v4m5-4v4'],
+  [/motor|auto|f[oó]rmula|corrida/i, 'M4 22V3q4-2 8 0t8 0v11q-4 2-8 0t-8 0M4 8q4-2 8 0t8 0M12 3v11'],
+  [/base|beise/i, 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20ZM5 5q9 7 0 14M19 5q-9 7 0 14M7 10l3-1m4 0 3 1M7 14l3 1m4 0 3-1'],
+  [/h[oó]quei|hockey/i, 'M3 3l7 16q1 2 3 2h7v-4h-8L6 2ZM15 11h6v3h-6Z']
 ]
-const fallbackChannels = [
-  ['globo', 'Globo'], ['sbt', 'SBT'], ['record', 'Record'], ['band', 'Band'], ['redetv', 'RedeTV!'], ['cazetv', 'CazéTV'],
-  ['espn', 'ESPN'], ['sportv', 'SporTV'], ['premiere', 'Premiere'], ['tntsports', 'TNT Sports'], ['bandsports', 'BandSports'], ['combate', 'Combate'],
-  ['disneyplus', 'Disney+'], ['max', 'Max'], ['amazonprimevideo', 'Prime Video'], ['telecine', 'Telecine'], ['paramountplus', 'Paramount+'], ['appletv1', 'Apple TV+']
-].map(([id, name], index) => ({
-  id: `fallback-${id}`,
-  name,
-  poster: `https://embedcanaisdetv.com/images/${id}.png`,
-  categories: index < 6 ? ['Canais abertos'] : index < 12 ? ['Esportes'] : ['Filmes e séries']
-}))
+function SportIcon({ name }) {
+  const path = icons.find(([pattern]) => pattern.test(name))?.[1] ||
+    'M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7m11-7h4q0 7-5 7M12 15v6m-5 0h10'
+  return <svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" fill="none"><path d={path} /></svg>
+}
+
+function Updates() {
+  const [items, setItems] = useState(null)
+  const [error, setError] = useState(false)
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch(API_BASE + '/site_updates.php', { signal: controller.signal })
+      .then(async response => {
+        const data = await response.json()
+        if (!response.ok || !Array.isArray(data.updates)) throw new Error()
+        setItems(data.updates.slice(0, 3))
+      })
+      .catch(() => { if (!controller.signal.aborted) setError(true) })
+    return () => controller.abort()
+  }, [])
+  return <main className="guide" id="baixar">
+    <p className="eyebrow">MYTV PARA ANDROID</p><h1>Atualizações</h1>
+    {error ? <p role="alert">Não foi possível carregar as versões. <a href="/atualizacoes">Tentar novamente</a></p> :
+      !items ? <p role="status">Buscando versões…</p> : !items.length ? <p>Nenhuma versão publicada.</p> :
+      items.map((item, index) => <article className="release" key={index}>
+        <div className="release-meta">{!index && <strong>Mais recente</strong>} Versão {item.versao} · Build {item.build}</div>
+        <h2>{item.nome_atualizacao}</h2>
+        <p>{item.descricao?.trim() || 'Sem informação disponível.'}</p>
+        <div className="download-row">
+          {/^https?:\/\/[^\s]+$/i.test(item.link_download) && <a className="primary" href={item.link_download}>Baixar APK ↓</a>}
+          <span>Downloader <b>{item.downloader_code || 'Não informado'}</b></span>
+        </div>
+      </article>)}
+  </main>
+}
+
+function Tutorial() {
+  return <main className="guide">
+    <p className="eyebrow">GUIA MYTV</p><h1>Como começar</h1>
+    <section className="release"><h2>Instalar na TV com Android</h2><ol>
+      <li>Abra <a href="/atualizacoes">Atualizações</a> e localize a versão marcada como “Mais recente”.</li>
+      <li>Na TV, abra o Downloader, digite o código dessa versão e confirme. Se a versão estiver sem código, use o botão “Baixar APK” no navegador do aparelho.</li>
+      <li>Quando o download terminar, abra o arquivo e selecione Instalar. Se o Android pedir permissão, permita a instalação apenas para o aplicativo usado e desative essa permissão depois.</li>
+      <li>Abra a MyTV. Em Configurações, procure o ID da TV. Ele identifica a conta que você vai recarregar.</li>
+    </ol></section>
+    <section className="release"><h2>Entrar e recarregar</h2><ol>
+      <li>Acesse <a href="/minha-conta">Minha conta</a>. Digite o ID da TV e continue ou informe o e-mail e a senha. Se for o primeiro acesso, preencha os dados solicitados.</li>
+      <li>Escolha o plano e confira o valor. Informe o CPF do pagador e selecione Gerar PIX.</li>
+      <li>No aplicativo do banco, leia o QR Code ou use o PIX Copia e Cola. Confira os dados antes de confirmar e volte à página da MyTV para acompanhar a liberação.</li>
+    </ol></section>
+    <section className="release"><h2>Assistir pelo navegador</h2>
+      <p>Abra o <a href="https://watch.mytvapp.com.br">MyTV Watch</a>, entre com sua conta e escolha TV ao vivo, Esportes, Filmes ou Séries.</p>
+      <p>Se precisar de ajuda, confira a <a href="/suporte">Central de suporte</a>. Tenha em mãos o modelo do dispositivo e a versão do app.</p>
+    </section>
+  </main>
+}
 
 function Brand() {
   const branding = useBranding()
@@ -89,7 +159,10 @@ function Brand() {
 
 function Header({ portal, setPortal }) {
   const openWatch = async (event) => { const token = sessionStorage.getItem('mytv_site_token'); if (!token) return; event.preventDefault(); try { const handoff = await siteAccount('create_handoff', { target: 'watch' }, token); location.assign(`https://watch.mytvapp.com.br/?handoff=${encodeURIComponent(handoff.ticket)}`) } catch { location.assign('https://watch.mytvapp.com.br') } }
-  return <header className="topbar"><Brand /><nav><a href="#recursos">Recursos</a><a href="#esportes">Esportes</a><a href="#planos">Planos</a></nav><div className="topbar-actions"><a className="watch-link" href="https://watch.mytvapp.com.br" onClick={openWatch}>▶ Assistir</a><button className="outline" onClick={() => setPortal(!portal)}>{portal ? 'Voltar ao site' : 'Minha conta'} <span>↗</span></button></div></header>
+  return <header className="topbar"><Brand /><nav aria-label="Principal">
+    <a href="/#recursos">Recursos</a><a href="/#esportes">Esportes</a><a href="/#planos">Planos</a>
+    <a href="/tutorial">Tutorial</a><a href="/atualizacoes#baixar">Baixar</a><a href="/minha-conta">Recarregar</a>
+  </nav><div className="topbar-actions"><a className="watch-link" href="https://watch.mytvapp.com.br" onClick={openWatch}>▶ Assistir</a><button className="outline" onClick={() => setPortal(!portal)}>{portal ? 'Voltar ao site' : 'Minha conta'} <span>↗</span></button></div></header>
 }
 
 function DeviceIcon({ type, small = false }) {
@@ -173,7 +246,7 @@ function FeatureCards({ onOpen }) {
 }
 
 function BrowsePage({ kind, onBack, officialPlans }) {
-  const [channels, setChannels] = useState(fallbackChannels)
+  const [channels, setChannels] = useState([])
   const [activeCategory, setActiveCategory] = useState('Todos')
   const [query, setQuery] = useState('')
   const { catalog, sports } = useShowcaseData()
@@ -192,7 +265,7 @@ function BrowsePage({ kind, onBack, officialPlans }) {
   if (kind === 'live') {
     const categories = ['Todos', ...new Set(channels.flatMap(channel => channel.categories || []))]
     const visible = activeCategory === 'Todos' ? channels : channels.filter(channel => (channel.categories || []).includes(activeCategory))
-    return <main className="browse-page"><p className="eyebrow">TV AO VIVO</p><h1>Escolha um canal<br />e aproveite a MyTV.</h1><div className="browse-tabs">{categories.slice(0, 14).map(category => <button className={activeCategory === category ? 'active' : ''} onClick={() => setActiveCategory(category)} key={category}>{category}</button>)}</div><div className="public-channel-grid">{visible.slice(0, 80).map(channel => <button className="public-channel" onClick={goPlans} key={channel.id}><img src={channel.poster} alt={channel.name} onError={(event) => { event.currentTarget.src = '/assets/mytv-logo.png' }} /></button>)}</div><section id="planos" className="plans section"><PlanGrid plans={officialPlans} onChoose={goPlans} /></section></main>
+    return <main className="browse-page"><p className="eyebrow">TV AO VIVO</p><h1>Escolha um canal<br />e aproveite a MyTV.</h1><div className="browse-tabs">{categories.map(category => <button className={activeCategory === category ? 'active' : ''} onClick={() => setActiveCategory(category)} key={category}>{category}</button>)}</div><div className="public-channel-grid">{visible.map(channel => <button className="public-channel" onClick={goPlans} key={channel.id}><ChannelLogo channel={channel} /></button>)}</div><section id="planos" className="plans section"><PlanGrid plans={officialPlans} onChoose={goPlans} /></section></main>
   }
   const sections = useMemo(() => [...Object.entries(catalog?.movies || {}), ...Object.entries(catalog?.series || {})]
     .sort(() => Math.random() - 0.5).slice(0, 7), [catalog])
@@ -207,26 +280,37 @@ function PlanCard({ plan, onChoose }) { return <article className={`plan ${plan.
 function PlanGrid({ plans, onChoose }) { return <><div className="section-heading centered"><p className="eyebrow">ESCOLHA SEU TEMPO</p><h2>Uma assinatura simples.</h2><p>Escolha o plano que funciona melhor para você.</p></div><div className="plan-grid">{plans.map(plan => <PlanCard plan={plan} onChoose={onChoose} key={plan.id || plan.name} />)}</div></> }
 
 function SportsAgenda() {
-  const [events, setEvents] = useState(fallbackEvents)
+  const [events, setEvents] = useState([])
+  const [agendaStatus, setAgendaStatus] = useState('Buscando eventos…')
   const [category, setCategory] = useState('Todos')
 
   useEffect(() => {
     const controller = new AbortController()
     fetch(`${API_BASE}/get_sports.php`, { signal: controller.signal })
       .then(response => response.ok ? response.json() : Promise.reject(new Error('agenda indisponível')))
-      .then(payload => { if (Array.isArray(payload) && payload.length) setEvents(payload) })
-      .catch(() => {})
+      .then(payload => {
+        if (!Array.isArray(payload)) throw new Error()
+        setAgendaStatus('Nenhum evento disponível no momento.')
+        setEvents(payload.map(event => ({
+          id: event.id, isLive: event.isLive, timeStr: event.timeStr,
+          sportCategory: publicLabel(event.sportCategory) || 'Outros',
+          leagueName: publicLabel(event.leagueName),
+          homeTeam: publicLabel(event.homeTeam), awayTeam: publicLabel(event.awayTeam),
+          homeBadgeUrl: event.homeBadgeUrl, awayBadgeUrl: event.awayBadgeUrl
+        })))
+      })
+      .catch(() => { if (!controller.signal.aborted) setAgendaStatus('Não foi possível carregar a agenda.') })
     return () => controller.abort()
   }, [])
 
-  const categories = useMemo(() => ['Todos', ...new Set(events.map(event => event.sportCategory || 'Outros'))].slice(0, 6), [events])
+  const categories = useMemo(() => ['Todos', ...new Set(events.map(event => event.sportCategory || 'Outros'))], [events])
   const visible = category === 'Todos' ? events : events.filter(event => (event.sportCategory || 'Outros') === category)
 
-  return <section id="esportes" className="sports section sports-agenda"><div className="sports-top"><div><p className="eyebrow">AGENDA MYTV</p><h2>Esportes ao vivo.<br /><em>Do seu jeito.</em></h2><p className="sports-intro">Acompanhe os eventos disponíveis hoje e assista pelo aplicativo MyTV.</p></div><button className="outline" onClick={goToPlans}>Assinar para assistir <span>→</span></button></div><div className="sport-filters">{categories.map(item => <button key={item} className={item === category ? 'active' : ''} onClick={() => setCategory(item)}>{item === 'Todos' ? '◉' : item === 'Futebol' ? '⚽' : item === 'Tênis' ? '◌' : '✦'} {item}</button>)}</div><div className="live-events">{visible.slice(0, 6).map(event => <article className="live-event" key={event.id || `${event.homeTeam}-${event.awayTeam}`}><div className="event-top"><span className={event.isLive ? 'live-pill' : 'time-pill'}>{event.isLive ? '● AO VIVO' : event.timeStr || 'HOJE'}</span><small>{event.leagueName || event.sportCategory || 'Esportes'}</small></div><div className="event-teams"><div>{event.homeBadgeUrl ? <img src={event.homeBadgeUrl} alt="" /> : <span className="team-placeholder">{(event.homeTeam || '?').slice(0, 1)}</span>}<b>{event.homeTeam || 'A confirmar'}</b></div><strong>×</strong><div>{event.awayBadgeUrl ? <img src={event.awayBadgeUrl} alt="" /> : <span className="team-placeholder">{(event.awayTeam || '?').slice(0, 1)}</span>}<b>{event.awayTeam || 'A confirmar'}</b></div></div><footer><span>{event.broadcastChannel || 'Transmissão disponível na MyTV'}</span><button onClick={goToPlans}>Assistir →</button></footer></article>)}</div></section>
+  return <section id="esportes" className="sports section sports-agenda"><div className="sports-top"><div><p className="eyebrow">AGENDA MYTV</p><h2>Esportes ao vivo.<br /><em>Do seu jeito.</em></h2><p className="sports-intro">Acompanhe os eventos disponíveis hoje e assista pelo aplicativo MyTV.</p></div><button className="outline" onClick={goToPlans}>Assinar para assistir <span>→</span></button></div><div className="sport-filters">{categories.map(item => <button key={item} aria-pressed={item === category} className={item === category ? 'active' : ''} onClick={() => setCategory(item)}><SportIcon name={item} /> {item}</button>)}</div>{!events.length && <p role="status">{agendaStatus}</p>}<div className="live-events">{visible.slice(0, 6).map(event => <article className="live-event" key={event.id || `${event.homeTeam}-${event.awayTeam}`}><div className="event-top"><span className={event.isLive ? 'live-pill' : 'time-pill'}>{event.isLive ? '● AO VIVO' : event.timeStr || 'HOJE'}</span><small>{event.leagueName || event.sportCategory || 'Esportes'}</small></div><div className="event-teams"><div>{event.homeBadgeUrl ? <img src={event.homeBadgeUrl} alt="" /> : <span className="team-placeholder">{(event.homeTeam || '?').slice(0, 1)}</span>}<b>{event.homeTeam || 'A confirmar'}</b></div><strong>×</strong><div>{event.awayBadgeUrl ? <img src={event.awayBadgeUrl} alt="" /> : <span className="team-placeholder">{(event.awayTeam || '?').slice(0, 1)}</span>}<b>{event.awayTeam || 'A confirmar'}</b></div></div><footer><span>{event.sportCategory}</span><button onClick={goToPlans}>Assistir →</button></footer></article>)}</div></section>
 }
 
 function ChannelWall() {
-  const [channels, setChannels] = useState(fallbackChannels)
+  const [channels, setChannels] = useState([])
   useEffect(() => {
     const controller = new AbortController()
     fetch(`${API_BASE}/site_channels.php`, { signal: controller.signal })
@@ -235,14 +319,9 @@ function ChannelWall() {
       .catch(() => {})
     return () => controller.abort()
   }, [])
-  const imageUrl = (channel) => {
-    const value = String(channel.poster || '').trim()
-    if (!value) return ''
-    try { return new URL(value, `${API_BASE}/`).href } catch { return '' }
-  }
-  const canonical = channels.filter(channel => !/^disney\s*\+?\s*\d+\s*$/iu.test(String(channel.name || '')) && imageUrl(channel))
   const catalog = useMemo(() => {
-    const items = [...(canonical.length >= 3 ? canonical : fallbackChannels)]
+    const items = channels.filter(channel => channel.poster?.trim())
+
     // Fisher–Yates: evita padrões visuais e preserva cada canal uma única vez
     // antes de a animação começar o próximo ciclo.
     for (let index = items.length - 1; index > 0; index -= 1) {
@@ -257,7 +336,7 @@ function ChannelWall() {
     const offset = Math.floor((catalog.length * row) / 3)
     return [...catalog.slice(offset), ...catalog.slice(0, offset)]
   })
-  return <section className="channel-wall-section"><div className="channel-wall-heading"><p className="eyebrow">CANAIS QUE VOCÊ GOSTA</p><h2>Uma TV que nunca<br />fica parada.</h2><p>Uma seleção viva de canais, categorias e conteúdos para você explorar no seu ritmo.</p></div><div className="channel-wall" aria-label="Canais disponíveis na MyTV">{rows.map((row, index) => <div className={`channel-track row-${index + 1}`} key={index}>{[...row, ...row].map((channel, itemIndex) => <div className="channel-tile" key={`${channel.id}-${itemIndex}`}><img src={imageUrl(channel)} alt={channel.name} onError={(event) => { event.currentTarget.closest('.channel-tile')?.remove() }} /></div>)}</div>)}</div><button className="primary wall-cta" onClick={goToPlans}>Conhecer a MyTV <span>→</span></button></section>
+  return <section className="channel-wall-section"><div className="channel-wall-heading"><p className="eyebrow">CANAIS QUE VOCÊ GOSTA</p><h2>Uma TV que nunca<br />fica parada.</h2><p>Conheça os canais disponíveis na MyTV.</p></div><div className="channel-wall" aria-label="Canais disponíveis na MyTV">{rows.map((row, index) => <div className={`channel-track row-${index + 1}`} key={index}>{[...row, ...row].map((channel, itemIndex) => <div className="channel-tile" key={`${channel.id}-${itemIndex}`}><ChannelLogo channel={channel} /></div>)}</div>)}</div><button className="primary wall-cta" onClick={goToPlans}>Conhecer a MyTV <span>→</span></button></section>
 }
 
 const legalContent = {
@@ -268,7 +347,7 @@ const legalContent = {
 
 function SiteFooter({ onOpenPage }) {
   const open = (page) => (event) => { event.preventDefault(); onOpenPage(page) }
-  return <footer className="site-footer"><div className="footer-brand"><Brand /><p>TV ao vivo, filmes, séries e esportes em uma experiência feita para você.</p><a className="footer-watch" href="https://watch.mytvapp.com.br">▶ Assistir no Watch</a></div><div><h3>MyTV</h3><a href="#recursos">Recursos</a><a href="#esportes">Esportes</a><a href="#planos">Planos</a></div><div><h3>Atendimento</h3><a href="/suporte" onClick={open('suporte')}>Central de suporte</a><a href="/minha-conta">Minha conta</a><a href="https://watch.mytvapp.com.br">Assistir online</a></div><div><h3>Legal</h3><a href="/termos" onClick={open('termos')}>Termos de uso</a><a href="/privacidade" onClick={open('privacidade')}>Privacidade</a></div><div className="footer-bottom"><p>© {new Date().getFullYear()} MyTV. Todos os direitos reservados.</p><p>Uma experiência digital segura e pensada para todos os seus dispositivos.</p></div></footer>
+  return <footer className="site-footer"><div className="footer-brand"><Brand /><p>TV ao vivo, filmes, séries e esportes em uma experiência feita para você.</p><a className="footer-watch" href="https://watch.mytvapp.com.br">▶ Assistir no Watch</a></div><div><h3>MyTV</h3><a href="/#recursos">Recursos</a><a href="/#esportes">Esportes</a><a href="/#planos">Planos</a><a href="/atualizacoes">Atualizações</a></div><div><h3>Atendimento</h3><a href="/suporte" onClick={open('suporte')}>Suporte</a><a href="/minha-conta">Minha conta</a><a href="/tutorial">Tutorial</a></div><div><h3>Legal</h3><a href="/termos" onClick={open('termos')}>Termos de uso</a><a href="/privacidade" onClick={open('privacidade')}>Privacidade</a></div><div className="footer-bottom"><p>© {new Date().getFullYear()} MyTV. Todos os direitos reservados.</p><p><a href="#root">Voltar ao topo ↑</a></p></div></footer>
 }
 
 function LegalPage({ page, onBack }) {
@@ -278,9 +357,19 @@ function LegalPage({ page, onBack }) {
 
 function Landing({ setPortal, officialPlans, onChoosePlan, onOpenPage }) {
   const [browse, setBrowse] = useState('')
-  if (browse) return <BrowsePage kind={browse} onBack={() => setBrowse('')} officialPlans={officialPlans} />
+  useEffect(() => {
+    const showSection = () => {
+      if (!['#planos', '#esportes', '#recursos'].includes(location.hash)) return
+      setBrowse('')
+      requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView())
+    }
+    showSection()
+    window.addEventListener('hashchange', showSection)
+    return () => window.removeEventListener('hashchange', showSection)
+  }, [])
+  if (browse) return <><BrowsePage kind={browse} onBack={() => setBrowse('')} officialPlans={officialPlans} /><SiteFooter onOpenPage={onOpenPage} /></>
   return <><section className="hero"><div className="hero-copy"><p className="eyebrow">MYTV · DO SEU JEITO</p><h1>Uma TV completa.<br /><em>Uma experiência só sua.</em></h1><p className="lead">Canais ao vivo, filmes, séries e esportes em uma experiência rápida, elegante e feita para a sua TV.</p><div className="hero-actions"><button className="primary" onClick={() => document.querySelector('#planos').scrollIntoView({ behavior: 'smooth' })}>Começar agora <span>→</span></button><a className="watch-hero" href="https://watch.mytvapp.com.br">▶ Assistir</a><button className="text-button" onClick={() => document.querySelector('#recursos').scrollIntoView({ behavior: 'smooth' })}>Conheça a MyTV <span>↓</span></button></div><WatchAccess /><div className="trust"><span>✦</span><p><b>Feito para TV</b><small>Experiência pensada para o controle remoto.</small></p></div></div><div className="hero-visual"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><LiveMock /></div></section>
-  <section id="recursos" className="features section"><div className="section-heading"><p className="eyebrow">TUDO EM UM SÓ LUGAR</p><h2>Mais conteúdo.<br />Menos complicação.</h2><p>A MyTV organiza tudo que você gosta em uma navegação simples e rápida.</p></div><FeatureCards onOpen={setBrowse} /></section>
+  <section id="recursos" className="features section"><div className="section-heading"><p className="eyebrow">TUDO EM UM SÓ LUGAR</p><h2>Mais conteúdo.<br />Menos complicação.</h2><p>A MyTV organiza tudo que você gosta em uma navegação simples e rápida.</p></div><FeatureCards onOpen={kind => { history.replaceState({}, '', '/'); setBrowse(kind) }} /></section>
   <ChannelWall />
   <SportsAgenda />
   <section id="planos" className="plans section"><PlanGrid plans={officialPlans} onChoose={onChoosePlan} /></section>
@@ -317,9 +406,9 @@ function Portal({ setPortal, officialPlans, selectedPlan, onChoosePlan }) {
     saveToken(value)
     const response = await siteAccount('me', {}, value)
     setAccount(response.account)
-    setStep(plan?.id ? 'payment' : 'plans')
+    setStep(selectedPlan?.id ? 'payment' : 'plans')
   }
-  useEffect(() => { if (!token) return; run(() => siteAccount('me', {}, token).then(response => { setAccount(response.account); setStep(plan?.id ? 'payment' : 'plans') })) }, [])
+  useEffect(() => { if (!token) return; run(() => siteAccount('me', {}, token).then(response => { setAccount(response.account); setStep(selectedPlan?.id ? 'payment' : 'plans') })) }, [])
   useEffect(() => {
     if (step !== 'pix' || !token) return undefined
     const checkPayment = () => siteAccount('me', {}, token).then(response => { if (response.account.can_watch) { setAccount(response.account); setPayment(null); setStep('plans'); setError(`Pagamento confirmado. Sua conta MyTV #${response.account.id} está ativa.`) } }).catch(() => {})
@@ -327,18 +416,26 @@ function Portal({ setPortal, officialPlans, selectedPlan, onChoosePlan }) {
     return () => window.clearInterval(timer)
   }, [step, token])
 
+  const byEmail = accountId.includes('@')
+  const [hasPassword, setHasPassword] = useState(false)
   const lookup = () => run(async () => {
     const response = await siteAccount('lookup', { account_id: accountId })
-    setStep(response.needs_completion ? 'complete' : 'login')
+    setHasPassword(response.has_password)
+    if (response.needs_completion) {
+      setProfile({ name: '', phone: '', email: byEmail ? accountId : '', password: '' })
+      setStep('complete')
+    } else if (byEmail) await authenticate()
+    else setStep('login')
   })
   const complete = () => run(async () => {
-    const response = await siteAccount('complete_profile', { account_id: accountId, ...profile })
+    const response = await siteAccount('complete_profile', { account_id: accountId, ...profile, current_password: password })
     await continueAfterAuth(response.token)
   })
-  const login = () => run(async () => {
+  const authenticate = async () => {
     const response = await siteAccount('login', { account_id: accountId, password })
     await continueAfterAuth(response.token)
-  })
+  }
+  const login = () => run(authenticate)
   const createPix = () => run(async () => {
     const response = await siteAccount('create_pix', { plan_id: plan?.id, cpf }, token)
     setPayment(response.payment)
@@ -353,10 +450,23 @@ function Portal({ setPortal, officialPlans, selectedPlan, onChoosePlan }) {
 
   return <main className="checkout-page"><section className="checkout-shell"><Brand />
     {error && <div className={error === 'Código PIX copiado.' ? 'checkout-notice success' : 'checkout-notice'}>{error}</div>}
-    {step === 'id' && <section className="checkout-card"><p className="eyebrow">ACESSAR OU ASSINAR</p><h1>Digite o ID da sua TV.</h1><p>Você encontra esse número na tela de configurações do aplicativo MyTV.</p><label>ID MyTV<input value={accountId} onChange={event => setAccountId(event.target.value.replace(/\D/g, ''))} inputMode="numeric" placeholder="Ex.: 41758333" autoFocus /></label><button className="primary" disabled={loading} onClick={lookup}>{loading ? 'Verificando…' : 'Continuar'} <span>→</span></button><button className="link-action" onClick={() => setStep('signup')}>Ainda não tenho ID</button></section>}
+    {step === 'id' && <form className="checkout-card" onSubmit={event => {
+      event.preventDefault()
+      if (!loading) lookup()
+    }}>
+      <p className="eyebrow">MINHA CONTA</p><h1>Entre na MyTV.</h1>
+      <p>Use seu e-mail ou o ID disponível nas configurações do aplicativo.</p>
+      <label>ID MyTV ou e-mail<input required autoComplete="username" autoCapitalize="none" spellCheck={false}
+        type={byEmail ? 'email' : 'text'} pattern={byEmail ? undefined : '#?[0-9]+'}
+        value={accountId} onChange={event => { setAccountId(event.target.value.trim()); setPassword('') }}
+        placeholder="ID ou e-mail" disabled={loading} /></label>
+      {byEmail && <label>Senha<input required type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} /></label>}
+      <button className="primary" disabled={loading}>{loading ? 'Verificando…' : byEmail ? 'Entrar' : 'Continuar'} <span>→</span></button>
+      <button type="button" className="link-action" onClick={() => setStep('signup')}>Criar uma conta</button>
+    </form>}
     {step === 'signup' && <section className="checkout-card"><p className="eyebrow">CRIAR ASSINATURA</p><h1>Escolha um plano e faça seu cadastro.</h1><p>Assim que o PIX for confirmado, sua conta será ativada e o seu ID MyTV será gerado.</p><div className="checkout-fields"><label>Nome completo<input value={newProfile.name} onChange={event => setNewProfile({ ...newProfile, name: event.target.value })} autoComplete="name" /></label><label>E-mail<input type="email" value={newProfile.email} onChange={event => setNewProfile({ ...newProfile, email: event.target.value })} autoComplete="email" /></label><label>Telefone com DDD<input value={newProfile.phone} onChange={event => setNewProfile({ ...newProfile, phone: event.target.value })} inputMode="tel" autoComplete="tel" /></label><label>CPF do pagador<input value={newProfile.cpf} onChange={event => setNewProfile({ ...newProfile, cpf: event.target.value })} inputMode="numeric" /></label><label>Crie uma senha<input type="password" value={newProfile.password} onChange={event => setNewProfile({ ...newProfile, password: event.target.value })} autoComplete="new-password" /></label></div><div className="checkout-plan-picker">{officialPlans.map(item => <button key={item.id || item.name} className={plan?.id === item.id ? 'selected' : ''} onClick={() => onChoosePlan(item)}><b>{item.name}</b><span>R$ {item.price}</span></button>)}</div><button className="primary" disabled={loading} onClick={startSubscription}>{loading ? 'Gerando PIX…' : 'Gerar PIX'} <span>→</span></button><button className="link-action" onClick={() => setStep('id')}>Já tenho ID</button></section>}
     {step === 'login' && <section className="checkout-card"><p className="eyebrow">BEM-VINDO DE VOLTA</p><h1>Digite sua senha.</h1><p>Conta MyTV #{accountId}</p><label>Senha<input type="password" value={password} onChange={event => setPassword(event.target.value)} autoFocus /></label><button className="primary" disabled={loading} onClick={login}>{loading ? 'Entrando…' : 'Entrar e continuar'} <span>→</span></button><button className="link-action" onClick={() => setStep('id')}>Usar outro ID</button></section>}
-    {step === 'complete' && <section className="checkout-card"><p className="eyebrow">COMPLETE SEU CADASTRO</p><h1>Proteja sua conta MyTV.</h1><p>Crie a senha e informe seus dados para vincular esta TV à sua conta.</p><div className="checkout-fields"><label>Nome completo<input value={profile.name} onChange={event => setProfile({ ...profile, name: event.target.value })} autoComplete="name" /></label><label>E-mail<input type="email" value={profile.email} onChange={event => setProfile({ ...profile, email: event.target.value })} autoComplete="email" /></label><label>Telefone com DDD<input value={profile.phone} onChange={event => setProfile({ ...profile, phone: event.target.value })} inputMode="tel" autoComplete="tel" /></label><label>Crie uma senha<input type="password" value={profile.password} onChange={event => setProfile({ ...profile, password: event.target.value })} autoComplete="new-password" /></label></div><button className="primary" disabled={loading} onClick={complete}>{loading ? 'Salvando…' : 'Salvar e continuar'} <span>→</span></button></section>}
+    {step === 'complete' && <section className="checkout-card"><p className="eyebrow">COMPLETE SEU CADASTRO</p><h1>Proteja sua conta MyTV.</h1><p>Confirme seus dados para continuar.</p><div className="checkout-fields"><label>Nome completo<input value={profile.name} onChange={event => setProfile({ ...profile, name: event.target.value })} autoComplete="name" /></label><label>E-mail<input type="email" value={profile.email} onChange={event => setProfile({ ...profile, email: event.target.value })} autoComplete="email" /></label><label>Telefone com DDD<input value={profile.phone} onChange={event => setProfile({ ...profile, phone: event.target.value })} inputMode="tel" autoComplete="tel" /></label>{hasPassword ? <label>Senha atual<input type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} /></label> : <label>Crie uma senha<input type="password" value={profile.password} onChange={event => setProfile({ ...profile, password: event.target.value })} autoComplete="new-password" /></label>}</div><button className="primary" disabled={loading} onClick={complete}>{loading ? 'Salvando…' : 'Salvar e continuar'} <span>→</span></button></section>}
     {step === 'plans' && <section className="checkout-card checkout-plans"><p className="eyebrow">ESCOLHA O SEU PLANO</p><h1>Qual plano funciona melhor para você?</h1>{officialPlans.map(item => <button className={item.featured ? 'checkout-plan featured' : 'checkout-plan'} key={item.id || item.name} onClick={() => choose(item)}><span><b>{item.name}</b><small>{item.note}</small></span><strong>R$ {item.price} →</strong></button>)}</section>}
     {step === 'payment' && <section className="checkout-card"><p className="eyebrow">FORMA DE PAGAMENTO</p><h1>Finalize com PIX.</h1><div className="selected-plan"><span>PLANO SELECIONADO</span><b>{plan?.name}</b><strong>R$ {plan?.price}</strong></div><button className="payment-method selected"><span className="pix-mark">PIX</span><span><b>PIX</b><small>Liberação automática após a confirmação.</small></span><i>✓</i></button><label>CPF do pagador<input value={cpf} onChange={event => setCpf(event.target.value)} inputMode="numeric" placeholder="000.000.000-00" /></label><button className="primary" disabled={loading} onClick={createPix}>{loading ? 'Gerando PIX…' : 'Gerar PIX'} <span>→</span></button></section>}
     {step === 'pix' && <section className="checkout-card pix-result"><p className="eyebrow">PIX GERADO</p><h1>Faça o pagamento para liberar.</h1><p>Use o QR Code no seu banco ou copie o código abaixo. A assinatura é atualizada automaticamente após a confirmação.</p>{payment?.qr_code_url && <img className="pix-qr" src={payment.qr_code_url} alt="QR Code PIX" />}<textarea value={payment?.pix_code || ''} readOnly aria-label="Código copia e cola PIX" /><button className="outline copy-pix" onClick={copyPix}>Copiar código PIX</button><small>Pagamento processado por {payment?.provider === 'veopag' ? 'VeoPag' : 'PixUp'}.</small></section>}
@@ -365,9 +475,9 @@ function Portal({ setPortal, officialPlans, selectedPlan, onChoosePlan }) {
 }
 
 function App() {
-  const initialPage = location.pathname.replace(/^\//, '')
+  const initialPage = location.pathname.replace(/^\/|\/$/g, '')
   const [portal, setPortal] = useState(location.pathname.startsWith('/minha-conta'))
-  const [legalPage, setLegalPage] = useState(Object.prototype.hasOwnProperty.call(legalContent, initialPage) ? initialPage : '')
+  const [legalPage, setLegalPage] = useState(['tutorial', 'atualizacoes'].includes(initialPage) || Object.prototype.hasOwnProperty.call(legalContent, initialPage) ? initialPage : '')
   const [selectedPlan, setSelectedPlan] = useState(null)
   const officialPlans = useOfficialPlans()
   useEffect(() => { const ticket = new URLSearchParams(location.search).get('handoff'); if (!ticket) return; siteAccount('consume_handoff', { ticket }).then(result => { sessionStorage.setItem('mytv_site_token', result.token); setPortal(true); history.replaceState({}, '', '/minha-conta') }).catch(() => history.replaceState({}, '', '/')) }, [])
@@ -375,6 +485,6 @@ function App() {
   const openLegalPage = (page) => { setPortal(false); setLegalPage(page); history.pushState({}, '', `/${page}`); window.scrollTo(0, 0) }
   const closeLegalPage = () => { setLegalPage(''); history.pushState({}, '', '/'); window.scrollTo(0, 0) }
   const togglePortal = (value) => { setPortal(value); setLegalPage(''); history.pushState({}, '', value ? '/minha-conta' : '/'); window.scrollTo(0, 0) }
-  return <BrandingProvider><Header portal={portal} setPortal={togglePortal} />{portal ? <Portal setPortal={togglePortal} officialPlans={officialPlans} selectedPlan={selectedPlan} onChoosePlan={choosePlan} /> : legalPage ? <><LegalPage page={legalPage} onBack={closeLegalPage} /><SiteFooter onOpenPage={openLegalPage} /></> : <Landing setPortal={togglePortal} officialPlans={officialPlans} onChoosePlan={choosePlan} onOpenPage={openLegalPage} />}</BrandingProvider>
+  return <BrandingProvider><Header portal={portal} setPortal={togglePortal} />{portal ? <Portal setPortal={togglePortal} officialPlans={officialPlans} selectedPlan={selectedPlan} onChoosePlan={choosePlan} /> : legalPage ? <>{legalPage === "atualizacoes" ? <Updates /> : legalPage === "tutorial" ? <Tutorial /> : <LegalPage page={legalPage} onBack={closeLegalPage} />}<SiteFooter onOpenPage={openLegalPage} /></> : <Landing setPortal={togglePortal} officialPlans={officialPlans} onChoosePlan={choosePlan} onOpenPage={openLegalPage} />}</BrandingProvider>
 }
 createRoot(document.getElementById('root')).render(<App />)
