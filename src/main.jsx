@@ -100,6 +100,11 @@ function SportIcon({ name }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" fill="none"><path d={path} /></svg>
 }
 
+function MyTVIcon({ labeled = false }) {
+  const image = <img className="mytv-app-icon" src="/assets/mytv-app.jpg" width="88" height="88" alt={labeled ? '' : 'MyTV'} />
+  return labeled ? <figure className="shortcut-preview">{image}<figcaption>MyTV</figcaption></figure> : image
+}
+
 function TvDownload({items, error}) {
   const latest = items?.[0]
   const apk = /^https?:\/\/[^\s]+$/i.test(latest?.link_download) && latest.link_download
@@ -120,7 +125,7 @@ function TvDownload({items, error}) {
       </div>
       <div className="tv-frame">
         <div className="tv-display">
-          <img src="/assets/mytv-logo.png" alt="MyTV"/>
+          <MyTVIcon />
           {latest?.downloader_code && <><span>Código do Downloader</span><strong>{latest.downloader_code}</strong></>}
         </div>
       </div>
@@ -226,8 +231,10 @@ function Tutorial() {
         <li>Para começar do zero, escolha “Criar ID grátis”. Informe nome completo, e-mail, telefone, CPF e senha.</li>
         <li>Digite o código recebido por e-mail. Seu ID será exibido e o teste de 24 horas começará na confirmação.</li>
         <li>Depois do teste, acesse Minha conta para escolher o plano e recarregar por PIX.</li></ol>
-        <div className="watch-shortcut"><h2>{shortcuts[os][0]}</h2>
-          <ol>{shortcuts[os].slice(1).map(step => <li key={step}>{step}</li>)}</ol>
+        <div className="watch-shortcut">
+          <MyTVIcon labeled />
+          <div><h2>{shortcuts[os][0]}</h2>
+          <ol>{shortcuts[os].slice(1).map(step => <li key={step}>{step}</li>)}</ol></div>
         </div>
       </>}
       <div className="choices"><a className="primary" href="https://watch.mytvapp.com.br" onClick={openWatch}>Acessar o Watch →</a>
