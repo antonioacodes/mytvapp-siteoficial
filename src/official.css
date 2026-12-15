@@ -112,3 +112,35 @@
 .wizard form p{margin:0;font-size:15px}
 .wizard form [role=alert]{color:#ffa79c}
 .wizard input{min-width:0;width:100%}
+
+.guide.tv-page{max-width:1180px;padding-top:38px}
+.tv-hero,.tv-other,.watch-shortcut{border:1px solid #244257;border-radius:22px;background:#101b28}
+.tv-hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;padding:clamp(24px,5vw,64px);background:radial-gradient(ellipse at 82% 55%,#105770,transparent 51%),linear-gradient(125deg,#111c30,#080d18)}
+.tv-hero h1{line-height:1.02;letter-spacing:-.045em;margin:16px 0}
+.tv-hero h1 span,.tv-display strong{display:block;color:var(--cyan)}
+.tv-hero .tv-apk,.tv-other .primary{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--cyan);color:#03101d;border-radius:10px;padding:15px 20px;text-decoration:none;font-weight:750}
+.tv-hero .tv-apk{margin-top:10px}
+.tv-hero small{display:block;margin:14px 0 6px;color:#cad5e5}
+.tv-hero a:not(.primary){font-size:14px}
+.tv-frame{position:relative;margin:0 0 22px;min-width:0}
+.tv-frame:before,.tv-frame:after{content:"";position:absolute;bottom:-17px;left:12%;height:18px;width:10px;background:#607683;transform:skew(-38deg)}
+.tv-frame:after{left:auto;right:12%;transform:skew(38deg)}
+.tv-display{position:relative;display:grid;justify-items:center;align-content:center;aspect-ratio:16/9;border:6px solid #111620;outline:1px solid #78919f;border-radius:10px;box-shadow:0 24px 38px #020714aa;background:linear-gradient(145deg,#142e47,#050812 52%,#12263e)}
+.tv-display img{width:31%}
+.tv-display span{margin-top:4%;font-size:14px;color:#ccd8e9}
+.tv-display strong{font-size:clamp(24px,3.4vw,46px);letter-spacing:.1em;user-select:all}
+.tv-page>h2{margin:36px 0 20px}
+.tv-page .tv-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;list-style:none;padding:0;counter-reset:step}
+.tv-page .tv-steps li{margin:0;counter-increment:step;padding:0 10px 0 46px;position:relative}
+.tv-steps li:before{content:counter(step);position:absolute;left:0;background:#123246;color:var(--cyan);width:34px;text-align:center;line-height:34px;border-radius:50%}
+.tv-steps b,.tv-other b{display:block;font-size:19px;color:white}
+.tv-other{display:flex;align-items:center;flex-wrap:wrap;gap:18px;padding:24px;margin-top:32px}
+.tv-other div{flex:1 1 340px}
+.tv-other p{margin:4px 0 0}
+.watch-shortcut{padding:4px 20px;margin:24px 0}
+@media(max-width:760px){
+  .tv-hero,.tv-page .tv-steps{grid-template-columns:1fr;gap:26px}
+  .tv-frame{width:min(100%,420px);justify-self:center}
+  .tv-page .tv-steps li{padding-right:0}
+  .tv-other a,.tv-hero .tv-apk{width:100%;text-align:center}
+}

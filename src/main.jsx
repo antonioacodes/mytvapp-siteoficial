@@ -100,6 +100,43 @@ function SportIcon({ name }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" fill="none"><path d={path} /></svg>
 }
 
+function TvDownload({items, error}) {
+  const latest = items?.[0]
+  const apk = /^https?:\/\/[^\s]+$/i.test(latest?.link_download) && latest.link_download
+  return <main className="guide tv-page" id="baixar">
+    <section className="tv-hero">
+      <div>
+        <p className="eyebrow">APK EXCLUSIVO PARA ANDROID TV</p>
+        <h1>MyTV na sua <span>Android TV</span></h1>
+        <p>Abra esta página no navegador da TV para baixar o APK ou use o código no aplicativo Downloader.</p>
+        {error ? <p role="alert">Falha ao buscar a versão. <a href="/baixar/">Tentar novamente</a></p> :
+          !items ? <p role="status">Buscando versão…</p> :
+          !latest ? <p>Nenhuma versão disponível no momento.</p> : <>
+            {apk && <a className="primary tv-apk" href={apk}><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Baixar APK para TV</a>}
+            {!apk && !latest.downloader_code && <p>Download indisponível no momento.</p>}
+            <small>Versão {latest.versao} · Build {latest.build}</small>
+          </>}
+        <a href="/atualizacoes/">Ver versões anteriores →</a>
+      </div>
+      <div className="tv-frame">
+        <div className="tv-display">
+          <img src="/assets/mytv-logo.png" alt="MyTV"/>
+          {latest?.downloader_code && <><span>Código do Downloader</span><strong>{latest.downloader_code}</strong></>}
+        </div>
+      </div>
+    </section>
+    <h2>Como instalar na TV</h2>
+    <ol className="tv-steps">
+      <li><b>Baixe o APK</b>Use o botão acima na TV ou digite o código no Downloader.</li>
+      <li><b>Instale na TV</b>Abra o arquivo baixado e selecione “Instalar”.</li>
+      <li><b>Guarde seu ID</b>Abra a MyTV e anote o ID em Configurações para entrar no Watch.</li>
+    </ol>
+    <aside className="tv-other"><div><b>No celular ou computador?</b><p>Abra o Watch e salve um atalho para assistir sem baixar o APK.</p></div>
+      <a href="/tutorial/">Como criar o atalho</a><a className="primary" href="https://watch.mytvapp.com.br/" onClick={openWatch}>Abrir o Watch →</a>
+    </aside>
+  </main>
+}
+
 function Updates() {
   const download = location.pathname.startsWith('/baixar')
   const [items, setItems] = useState(null)
@@ -110,14 +147,14 @@ function Updates() {
       .then(async response => {
         const data = await response.json()
         if (!response.ok || !Array.isArray(data.updates)) throw new Error()
-        setItems(data.updates.slice(0, download ? 1 : 3))
+        setItems(data.updates.slice(0, 3))
       })
       .catch(() => { if (!controller.signal.aborted) setError(true) })
     return () => controller.abort()
   }, [])
-  return <main className="guide" id="baixar">
-    <p className="eyebrow">MYTV PARA ANDROID</p><h1>{download ? 'Baixar MyTV' : 'Atualizações'}</h1>
-    {download && <a href="/atualizacoes/">Ver todas as versões recentes →</a>}
+  if (download) return <TvDownload items={items} error={error}/>
+  return <main className="guide">
+    <p className="eyebrow">APK EXCLUSIVO PARA ANDROID TV</p><h1>Atualizações</h1>
     {error ? <p role="alert">Não foi possível carregar as versões. <a href="/atualizacoes">Tentar novamente</a></p> :
       !items ? <p role="status">Buscando versões…</p> : !items.length ? <p>Nenhuma versão publicada.</p> :
       items.map((item, index) => <article className="release" key={index}>
@@ -141,9 +178,17 @@ function WhatsApp() {
   </svg>
 }
 
+const shortcuts = {
+  Android: ['Adicione o Watch à tela inicial', 'Abra a página inicial do Watch no Chrome e toque em ⋮.', 'Escolha “Instalar e criar atalho” ou “Adicionar à tela inicial”, conforme a versão.', 'Toque em “Instalar” ou “Criar atalho” e confirme. Abra o Watch pelo novo ícone.'],
+  iOS: ['Adicione o Watch à Tela de Início', 'Abra a página inicial do Watch no Safari e toque em Compartilhar (quadrado com seta para cima). Se necessário, abra o menu … primeiro.', 'Escolha “Adicionar à Tela de Início”. Se aparecer “Abrir como App da Web”, ative essa opção.', 'Dê o nome MyTV e toque em “Adicionar”. Use o ícone na Tela de Início para assistir.'],
+  macOS: ['Coloque o Watch no Dock', 'No macOS Sonoma 14 ou posterior, abra a página inicial do Watch no Safari.', 'No menu Arquivo, escolha “Adicionar ao Dock”.', 'Digite MyTV e clique em “Adicionar”. Abra pelo ícone no Dock.'],
+  Windows: ['Fixe o Watch na barra de tarefas', 'Abra a página inicial do Watch no Microsoft Edge. Clique em … → Mais ferramentas → Aplicativos.', 'Escolha “Instalar este site como um aplicativo” e confirme a instalação.', 'Com o Watch aberto, clique com o botão direito no ícone da barra de tarefas e escolha “Fixar na barra de tarefas”.'],
+  Linux: ['Crie um atalho para o Watch', 'Abra a página inicial do Watch no Chrome.', 'Clique em ⋮ → Transmitir, salvar e compartilhar → Criar atalho.', 'Digite MyTV e clique em “Criar”.']
+}
+
 function Tutorial() {
   const devices = [
-    ['tv','Televisão',['Android TV','Smart TV com suporte a APK']],
+    ['tv','Televisão',['Android TV','Smart TV com Android TV']],
     ['computer','Computador',['Windows','macOS','Linux']],
     ['phone','Telefone',['Android','iOS']]
   ]
@@ -167,7 +212,7 @@ function Tutorial() {
     {os && <section className="release" aria-live="polite"><p className="eyebrow">{os}</p>
       {device[0]==='tv' ? <>
         <h2>Instale a MyTV na televisão</h2>
-        <p>Confira se a TV aceita aplicativos Android em formato APK. Escolha uma das opções abaixo.</p>
+        <p>O APK é exclusivo para Android TV. Escolha uma das opções abaixo.</p>
         <div className="choices"><div><b>Pelo Downloader</b><p>Abra o Downloader na TV, digite o código e confirme.</p>
           <strong>{release ? release.downloader_code || 'Código indisponível' : 'Buscando código…'}</strong></div>
           <div><b>Pelo site</b><p>Abra esta página no navegador da TV.</p>
@@ -181,6 +226,9 @@ function Tutorial() {
         <li>Para começar do zero, escolha “Criar ID grátis”. Informe nome completo, e-mail, telefone, CPF e senha.</li>
         <li>Digite o código recebido por e-mail. Seu ID será exibido e o teste de 24 horas começará na confirmação.</li>
         <li>Depois do teste, acesse Minha conta para escolher o plano e recarregar por PIX.</li></ol>
+        <div className="watch-shortcut"><h2>{shortcuts[os][0]}</h2>
+          <ol>{shortcuts[os].slice(1).map(step => <li key={step}>{step}</li>)}</ol>
+        </div>
       </>}
       <div className="choices"><a className="primary" href="https://watch.mytvapp.com.br" onClick={openWatch}>Acessar o Watch →</a>
       {device[0]!=='tv' && <a href="/teste/">Criar ID grátis</a>}<a href="/minha-conta/#recarregar">Recarregar</a></div>
@@ -282,7 +330,7 @@ function WatchAccess() {
     const android = /Android/i.test(ua)
     if (ios) setHint('No Safari: toque em Compartilhar e depois em “Adicionar à Tela de Início”.')
     else if (mac) setHint('No Chrome ou Safari, adicione o Watch aos seus apps para abrir como aplicativo.')
-    else if (android) setHint('Use o app Android ou abra o Watch direto no navegador.')
+    else if (android) setHint('Abra o Watch no Chrome e adicione um atalho à tela inicial.')
   }, [])
   return <div className="watch-access">
     <div><small>DISPONÍVEL PARA VOCÊ</small><div className="device-groups">
@@ -496,7 +544,7 @@ function AccountPanel({ account, step, navigate, logout, children }) {
     ['dashboard','Visão geral','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
     ['profile','Meu perfil','M8 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21a8 7 0 0 1 16 0'],
     ['plans','Recarregar','M3 5h18v14H3zM3 10h18M6 15h4'],
-    ['/baixar/','Baixar aplicativo','M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5'],
+    ['/baixar/','Baixar para Android TV','M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5'],
     ['/tutorial/','Como instalar','M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v15'],
     ['help','Suporte','M3 15v-4a9 9 0 0 1 18 0v6a4 4 0 0 1-4 4h-5M3 12h4v6H3zM21 12h-4v6h4z']
   ]
